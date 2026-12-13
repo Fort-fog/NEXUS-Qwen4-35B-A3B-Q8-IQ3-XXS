@@ -1,0 +1,233 @@
+{{- define "icons" -}}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+{{- end -}}
+
+{{- define "announcement" -}}
+{{if and .Settings.AnnouncementOn .Settings.AnnouncementText}}
+<div class="announce">
+  <div class="container announce__inner">
+    <span class="announce__badge">NEXUS</span>
+    <span>{{.Settings.AnnouncementText}}</span>
+    <a class="announce__link" href="/c?featured=1">See the picks</a>
+  </div>
+</div>
+{{end}}
+{{- end -}}
+
+{{- define "header" -}}
+<header class="site-header" data-header>
+  <div class="container header__row">
+    <button class="icon-btn burger" type="button" data-drawer-open aria-controls="drawer" aria-expanded="false">
+      <span class="sr-only">Open menu</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+
+    <a class="brand" href="/" aria-label="{{.Settings.Name}} home">
+      <img class="brand__mark" src="/img/brand/NEXUS.svg" alt="" width="34" height="34">
+      <span>
+        <span class="brand__word">{{.Settings.Name}}</span>
+        <span class="brand__tag">{{truncate .Settings.Tagline 34}}</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Product categories">
+      {{range .Nav}}
+        <a class="nav__link{{if eq .Slug $.ActiveCategory}} is-active{{end}}" href="/c/{{.Slug}}">{{.Name}}</a>
+      {{end}}
+      {{if gt (len .Nav) 5}}
+      <details class="nav__more" data-nav-more>
+        <summary>More</summary>
+        <div class="nav__menu">
+          {{range .Nav}}
+            <a href="/c/{{.Slug}}"><span>{{.Name}}</span><span class="count">{{.ProductCount}}</span></a>
+          {{end}}
+        </div>
+      </details>
+      {{end}}
+      <a class="nav__link" href="/c?sort=newest">New in</a>
+    </nav>
+
+    <form class="search header__search" action="/c" method="get" role="search" data-search data-search-endpoint="/api/search/suggest">
+      <label class="sr-only" for="q">Search products</label>
+      <span class="search__icon">{{template "icons"}}</span>
+      <input id="q" class="input search__input" type="search" name="q" value="{{.Search}}"
+             placeholder="Search headphones, laptops, brands…" autocomplete="off"
+             aria-describedby="search-help" data-search-input>
+      <button class="search__clear" type="button" data-search-clear aria-label="Clear search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <span id="search-help" class="sr-only">Use the arrow keys to pick a suggestion, Enter to open it.</span>
+      <div class="typeahead" data-typeahead role="listbox" aria-label="Search suggestions"></div>
+    </form>
+
+    <div class="header__actions">
+      <a class="icon-btn cart-btn" href="/cart" data-cart-button aria-label="Basket">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>
+        <span class="cart-btn__count{{if .Cart.Count}} is-visible{{end}}" data-cart-count>{{.Cart.Count}}</span>
+      </a>
+      <a class="btn btn--primary btn--sm cart-btn__subtotal" href="/checkout" data-cart-subtotal>
+        {{if .Cart.Count}}Checkout · {{.Price .Cart.SubtotalCents}}{{else}}Basket{{end}}
+      </a>
+    </div>
+  </div>
+</header>
+{{- end -}}
+
+{{- define "drawer" -}}
+<div class="drawer" id="drawer" data-drawer hidden>
+  <div class="drawer__scrim" data-drawer-close></div>
+  <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="drawer__head">
+      <span class="brand__word">{{.Settings.Name}}</span>
+      <button class="icon-btn" type="button" data-drawer-close aria-label="Close menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer__body">
+      <form class="search" action="/c" method="get" role="search" data-search data-search-endpoint="/api/search/suggest">
+        <label class="sr-only" for="q-drawer">Search products</label>
+        <span class="search__icon">{{template "icons"}}</span>
+        <input id="q-drawer" class="input search__input" type="search" name="q" value="{{.Search}}" placeholder="Search…" autocomplete="off" data-search-input>
+        <div class="typeahead" data-typeahead role="listbox" aria-label="Search suggestions"></div>
+      </form>
+      <nav class="drawer__nav" aria-label="Categories">
+        <a href="/c">All products</a>
+        {{range .Nav}}<a href="/c/{{.Slug}}">{{.Name}} <span class="check__count">{{.ProductCount}}</span></a>{{end}}
+      </nav>
+      <nav class="drawer__nav" aria-label="Basket and orders">
+        <a href="/cart">Your basket</a>
+        <a href="/checkout">Checkout</a>
+        <a href="/order">Track an order</a>
+      </nav>
+    </div>
+    <div class="drawer__foot">
+      <a class="btn btn--primary btn--block" href="/cart">
+        Basket{{if .Cart.Count}} · {{.Cart.Count}} item{{if gt .Cart.Count 1}}s{{end}}{{end}}
+      </a>
+    </div>
+  </div>
+</div>
+{{- end -}}
+
+{{- define "footer" -}}
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div class="footer__brand">
+        <a class="brand" href="/">
+          <img class="brand__mark" src="/img/brand/NEXUS.svg" alt="" width="34" height="34">
+          <span class="brand__word">{{.Settings.Name}}</span>
+        </a>
+        <p class="muted">{{.Settings.Tagline}}</p>
+        <form class="newsletter" method="post" action="/api/newsletter" data-newsletter>
+          <label class="field__label" for="newsletter-email">Product newsletter</label>
+          <div class="newsletter__row">
+            <input id="newsletter-email" class="input" type="email" name="email" required
+                   placeholder="you@example.com" autocomplete="email">
+            <button class="btn btn--primary" type="submit">Join</button>
+          </div>
+          <p class="newsletter__note">One email a month: new arrivals, restocks and engineering notes. No resale.</p>
+          <p class="newsletter__status" data-newsletter-status role="status"></p>
+        </form>
+      </div>
+
+      <div class="footer__col">
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="/c">All products</a></li>
+          <li><a href="/c?sort=newest">New arrivals</a></li>
+          <li><a href="/c?sort=rating">Best rated</a></li>
+          <li><a href="/c?featured=1">Featured picks</a></li>
+          <li><a href="/c?in_stock=1">In stock now</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h4>Categories</h4>
+        <ul>
+          {{range .Nav}}<li><a href="/c/{{.Slug}}">{{.Name}}</a></li>{{end}}
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h4>Support</h4>
+        <ul>
+          <li><a href="/order">Track an order</a></li>
+          <li><a href="/cart">Your basket</a></li>
+          <li><a href="/checkout">Checkout</a></li>
+          {{if .Settings.SupportEmail}}<li><a href="mailto:{{.Settings.SupportEmail}}">{{.Settings.SupportEmail}}</a></li>{{end}}
+          <li><a href="/admin">Administration</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <p>&copy; {{year}} {{.Settings.Name}}. Demonstration store — payments are simulated.</p>
+      <div class="trust">
+        <span class="trust__item"><span class="trust__mark">✓</span>Simulated payments</span>
+        <span class="trust__item"><span class="trust__mark">30</span>Day returns</span>
+        <span class="trust__item"><span class="trust__mark">2y</span>Warranty</span>
+        <span class="trust__item"><span class="trust__mark">CO₂</span>Carbon-neutral delivery</span>
+      </div>
+      <div class="socials"{{if not .Settings.Social.X}}{{if not .Settings.Social.Instagram}}{{if not .Settings.Social.YouTube}} hidden{{end}}{{end}}{{end}}>
+        {{with .Settings.Social.X}}<a href="{{.}}" rel="noopener">X</a>{{end}}
+        {{with .Settings.Social.Instagram}}<a href="{{.}}" rel="noopener">IG</a>{{end}}
+        {{with .Settings.Social.YouTube}}<a href="{{.}}" rel="noopener">YT</a>{{end}}
+      </div>
+    </div>
+  </div>
+</footer>
+{{- end -}}
+
+{{- define "breadcrumb" -}}
+{{if .}}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  {{range $i, $c := .}}
+    {{if $i}}<span class="breadcrumb__sep" aria-hidden="true">/</span>{{end}}
+    {{if $c.Href}}<a href="{{ $c.Href}}">{{$c.Label}}</a>{{else}}<span aria-current="page">{{$c.Label}}</span>{{end}}
+  {{end}}
+</nav>
+{{end}}
+{{- end -}}
+
+{{- define "productCard" -}}
+<article class="card card--hover product-card" data-reveal data-product-card data-slug="{{.Slug}}">
+  <a class="product-card__media" href="/p/{{.Slug}}">
+    <img src="{{.Image}}" alt="{{.Name}}" width="480" height="480" loading="lazy" decoding="async">
+    {{with .Badge}}<span class="badge {{if eq . "Sold out"}}badge--danger{{else if eq . "Featured"}}badge--accent{{else}}badge--warning{{end}} product-card__flag">{{.}}</span>{{end}}
+  </a>
+  <div class="product-card__body">
+    <p class="product-card__brand">{{.Brand}}</p>
+    <h3 class="product-card__name"><a href="/p/{{.Slug}}">{{.Name}}</a></h3>
+    <p class="product-card__summary">{{truncate .Summary 76}}</p>
+    <div class="rating-line">{{stars .Rating .ReviewCount}}<span class="rating-line__score">{{printf "%.1f" .Rating}}</span></div>
+    <div class="product-card__foot">
+      <span class="price">{{.PriceText}}</span>
+      {{if .InStock}}
+      <form class="quick-add" method="post" action="/cart/add" data-add-to-cart data-slug="{{.Slug}}">
+        <input type="hidden" name="product_slug" value="{{.Slug}}">
+        <input type="hidden" name="quantity" value="1">
+        <input type="hidden" name="next" value="stay">
+        {{if .CSRF}}<input type="hidden" name="csrf_token" value="{{.CSRF}}">{{end}}
+        <button class="btn btn--sm btn--secondary" type="submit">Add</button>
+      </form>
+      {{else}}
+      <span class="badge badge--quiet">Notify me</span>
+      {{end}}
+    </div>
+  </div>
+</article>
+{{- end -}}
+
+{{- define "pagination" -}}
+{{if .Pages}}
+<nav class="pagination" aria-label="Pagination">
+  {{if .PrevHref}}<a class="pagination__link" rel="prev" href="{{.PrevHref}}">‹ Prev</a>{{end}}
+  {{range .Pages}}
+    {{if .Href}}<a class="pagination__link" href="{{.Href}}">{{.Label}}</a>
+    {{else}}<span class="pagination__gap" aria-hidden="true">{{.Label}}</span>{{end}}
+  {{end}}
+  {{if .NextHref}}<a class="pagination__link" rel="next" href="{{.NextHref}}">Next ›</a>{{end}}
+</nav>
+{{end}}
+{{- end -}}

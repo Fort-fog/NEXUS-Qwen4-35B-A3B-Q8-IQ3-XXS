@@ -1,0 +1,30 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0b10">
+<title>{{.Title}}</title>
+<meta name="description" content="{{.Description}}">
+<link rel="icon" href="/img/brand/NEXUS.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/base.css?v={{.Version}}">
+<link rel="stylesheet" href="/static/css/components.css?v={{.Version}}">
+<link rel="stylesheet" href="/static/css/layout.css?v={{.Version}}">
+<link rel="stylesheet" href="/static/css/pages.css?v={{.Version}}">
+<script type="module" src="/static/js/app.js?v={{.Version}}"></script>
+</head>
+<body class="page" data-csrf="{{.Cart.CSRFToken}}" data-cart-add="/api/cart/items"
+      data-brand="{{.Settings.Name}}">
+<a class="skip-link" href="#main">Skip to content</a>
+{{template "announcement" .}}
+{{template "header" .}}
+<main id="main" class="main">
+{{template "content" .}}
+</main>
+{{template "footer" .}}
+{{template "drawer" .}}
+<div class="toasts" data-toasts role="status" aria-live="polite"></div>
+</body>
+</html>
+{{end}}

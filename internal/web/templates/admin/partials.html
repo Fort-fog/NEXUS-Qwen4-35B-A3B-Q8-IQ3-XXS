@@ -1,0 +1,99 @@
+{{/* Shared console fragments. Each block is reused by several pages. */}}
+
+{{define "admin/pager"}}
+{{if gt .TotalPages 1}}
+<nav class="pager" aria-label="Pagination">
+  <span class="pager__count">{{.Total}} records</span>
+  <ul class="pager__list">
+    {{range .Links}}
+      <li><a class="pager__link{{if .Active}} is-active{{end}}" href="{{.Href}}"
+        {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a></li>
+    {{end}}
+  </ul>
+  <span class="pager__range">Page {{.Page}} of {{.TotalPages}}</span>
+</nav>
+{{end}}
+{{end}}
+
+{{define "admin/empty"}}
+<div class="empty" data-empty>
+  <div class="empty__mark" aria-hidden="true"></div>
+  <h3 class="empty__title">{{.Title}}</h3>
+  <p class="empty__text">{{.Message}}</p>
+  {{if .Href}}<a class="btn btn--ghost" href="{{.Href}}">{{.Action}}</a>{{end}}
+</div>
+{{end}}
+
+{{define "admin/skeleton"}}
+{{if .}}
+{{else}}
+<div class="skeleton-table" data-skeleton aria-hidden="true">
+  <div class="skeleton-table__row skeleton-table__row--head"></div>
+  <div class="skeleton-table__row"></div>
+  <div class="skeleton-table__row"></div>
+  <div class="skeleton-table__row"></div>
+</div>
+<p class="loading-note" role="status" aria-live="polite">Loading&hellip;</p>
+{{end}}
+{{end}}
+
+{{define "admin/modal"}}
+<div class="modal" data-modal="{{.ID}}" hidden>
+  <div class="modal__backdrop" data-modal-close></div>
+  <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="{{.ID}}-title">
+    <h2 class="modal__title" id="{{.ID}}-title">{{.Title}}</h2>
+    <div class="modal__body">{{.Body}}</div>
+    <form class="modal__actions" method="post" action="{{.Action}}">
+      <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+      {{range $k, $v := .Fields}}
+        <input type="hidden" name="{{$k}}" value="{{$v}}">
+      {{end}}
+      <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+      <button type="submit" class="btn {{if .Danger}}btn--danger{{else}}btn--primary{{end}}">{{.ConfirmLabel}}</button>
+    </form>
+  </div>
+</div>
+{{end}}
+
+{{define "admin/chartframe"}}
+<figure class="chart" data-chart data-chart-kind="{{.Kind}}" data-chart-title="{{.Title}}">
+  <figcaption class="chart__head">
+    <h2 class="chart__title">{{.Title}}</h2>
+    {{if .Hint}}<p class="chart__hint">{{.Hint}}</p>{{end}}
+  </figcaption>
+  <div class="chart__canvas" data-chart-canvas></div>
+  {{if .Legend}}<ul class="chart__legend" data-chart-legend></ul>{{end}}
+  {{with .Table}}
+  <details class="chart__data">
+    <summary>View accessible data table</summary>
+    {{template "admin/datatable" .}}
+  </details>
+  {{end}}
+</figure>
+{{end}}
+
+{{define "admin/datatable"}}
+<table class="data-table data-table--compact">
+  <caption class="sr-only">{{.Caption}}</caption>
+  <thead>
+    <tr>{{range .Head}}<th scope="col">{{.}}</th>{{end}}</tr>
+  </thead>
+  <tbody>
+    {{range .Rows}}
+    <tr>{{range .}}<td>{{.}}</td>{{end}}</tr>
+    {{end}}
+  </tbody>
+</table>
+{{end}}
+
+{{define "admin/statustable"}}
+<table class="data-table data-table--compact">
+  <caption class="sr-only">Order status breakdown</caption>
+  <thead><tr><th scope="col">Status</th><th scope="col">Orders</th><th scope="col">Share</th></tr></thead>
+  <tbody>
+    {{range .}}
+    <tr><td>{{.Label}}</td><td>{{.Count}}</td><td>{{.Share}}%</td></tr>
+    {{end}}
+  </tbody>
+</table>
+{{end}}

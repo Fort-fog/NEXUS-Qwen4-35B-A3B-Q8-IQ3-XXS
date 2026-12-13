@@ -1,0 +1,69 @@
+{{define "page"}}
+<ul class="chips" aria-label="Filter by status">
+  <li><a class="chip{{if not .Filters.Status}} chip--accent{{end}}" href="/admin/orders">All</a></li>
+  {{range .Statuses}}
+  <li><a class="chip {{if eq .Status $.Filters.Status}}chip--accent{{else}}chip--muted{{end}}"
+         href="/admin/orders?status={{.Status}}">{{.Label}} <span class="chip__count">{{.Count}}</span></a></li>
+  {{end}}
+</ul>
+
+<form class="filters" method="get" action="/admin/orders" data-filter-form>
+  <input type="hidden" name="status" value="{{.Filters.Status}}">
+  <div class="filters__row">
+    <input class="input" type="search" name="q" value="{{.Filters.Q}}" placeholder="Order number, email or customer"
+           aria-label="Search orders" autocomplete="off" data-autosubmit>
+    <select class="input" name="sort" aria-label="Sort order">
+      <option value="newest"{{if eq .Filters.Sort "newest"}} selected{{end}}>Newest first</option>
+      <option value="oldest"{{if eq .Filters.Sort "oldest"}} selected{{end}}>Oldest first</option>
+      <option value="total_desc"{{if eq .Filters.Sort "total_desc"}} selected{{end}}>Total high → low</option>
+      <option value="total_asc"{{if eq .Filters.Sort "total_asc"}} selected{{end}}>Total low → high</option>
+    </select>
+    <button class="btn btn--ghost" type="submit">Apply</button>
+    <a class="btn btn--ghost" href="/admin/orders">Reset</a>
+    <a class="btn btn--ghost" href="/admin/api/orders.csv">Export CSV</a>
+  </div>
+</form>
+
+<div class="card card--table" data-table-card>
+  {{if .Orders}}
+  <table class="data-table data-table--sticky" data-orders-table>
+    <caption class="sr-only">Orders</caption>
+    <thead><tr>
+      <th scope="col">Order</th><th scope="col">Placed</th><th scope="col">Customer</th>
+      <th scope="col">Status</th><th scope="col" class="num">Items</th><th scope="col" class="num">Total</th>
+      <th scope="col" class="actions-col">Advance</th>
+    </tr></thead>
+    <tbody>
+      {{range .Orders}}
+      {{- $order := .}}
+      <tr data-order-row data-id="{{.ID}}">
+        <td><a class="row-link" href="/admin/orders/{{.ID}}">{{.Number}}</a>
+          {{if .CouponCode}}<span class="chip chip--info">{{.CouponCode}}</span>{{end}}</td>
+        <td>{{adminTime .CreatedAt}}</td>
+        <td>{{if .CustomerID}}<a href="/admin/customers/{{.CustomerID}}">{{custName $.Names .CustomerID}}</a>
+          {{else}}<span class="muted">guest</span>{{end}}<br><span class="muted">{{.Email}}</span></td>
+        <td><span class="{{statusClass .Status}}" data-order-status>{{titleize .Status}}</span></td>
+        <td class="num">{{len .Items}}</td>
+        <td class="num">{{moneyIn .TotalCents .Currency}}</td>
+        <td class="actions-col">
+          <div class="row-actions">
+            {{range nextStatuses $order.Status}}
+            <form class="inline-form" method="post" action="/admin/orders/{{$order.ID}}/status" data-status-form>
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="status" value="{{.}}">
+              <button class="btn btn--ghost btn--sm" type="submit" data-optimistic>{{titleize .}}</button>
+            </form>
+            {{end}}
+            <a class="btn btn--ghost btn--sm" href="/admin/orders/{{.ID}}">Open</a>
+          </div>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  {{template "admin/empty" (dict "Title" "No orders match" "Message" "Try another status filter or clear the search.")}}
+  {{end}}
+  {{template "admin/pager" .Pager}}
+</div>
+{{end}}

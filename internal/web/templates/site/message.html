@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="container">
+  <div class="message">
+    <p class="message__code" aria-hidden="true">{{.Status}}</p>
+    <h1>{{.Heading}}</h1>
+    <p class="lede">{{.Message}}</p>
+    {{if .Code}}<p class="badge badge--quiet">Error code: {{.Code}}</p>{{end}}
+    <div class="row row--wrap" style="justify-content:center">
+      <a class="btn btn--primary" href="/">Back to the homepage</a>
+      <a class="btn btn--ghost" href="/c">Browse the catalog</a>
+    </div>
+    {{with .Suggestions}}
+    <div class="grid grid--categories" style="width:100%;margin-top:var(--s-6)">
+      {{range .}}
+      <a class="cat-tile" href="/c/{{.Slug}}">
+        <img src="{{.Image}}" alt="{{.Name}}" width="480" height="300" loading="lazy" decoding="async">
+        <span class="cat-tile__body">
+          <span class="cat-tile__name">{{.Name}}</span>
+          <span class="cat-tile__meta">{{.ProductCount}} products</span>
+        </span>
+      </a>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+</div>
+{{end}}

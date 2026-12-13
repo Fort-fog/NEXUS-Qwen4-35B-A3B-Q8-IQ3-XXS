@@ -1,0 +1,208 @@
+{{define "page"}}
+{{with .Product}}
+<p class="muted">Created {{adminTime .CreatedAt}} &middot; last updated {{adminTime .UpdatedAt}}
+{{if .DeletedAt}} &middot; <span class="badge badge--danger">Archived</span>{{end}}</p>
+{{end}}
+
+<form class="form" method="post" action="{{.Action}}" data-product-form>
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <input type="hidden" name="specs_json" value="{{index .Values "specs_json"}}">
+  <input type="hidden" name="image_spec" value="{{index .Values "image_spec"}}">
+
+  {{if .Errors}}
+  <div class="flash flash--error" role="alert">
+    <strong>Check the highlighted fields.</strong>
+    <ul class="list-plain">
+      {{range $k, $v := .Errors}}<li><code>{{$k}}</code>: {{$v}}</li>{{end}}
+    </ul>
+  </div>
+  {{end}}
+
+  <div class="split">
+    <div class="stack split__wide">
+      <section class="card">
+        <h2 class="card__title">Product</h2>
+        <div class="form__grid">
+          <div class="field field--wide">
+            <label for="f-name">Name <span aria-hidden="true">*</span></label>
+            <input class="input{{if index .Errors "name"}} is-invalid{{end}}" id="f-name" name="name" required
+                   maxlength="160" value="{{index .Values "name"}}" data-slug-source>
+            {{with index .Errors "name"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+          </div>
+
+          <div class="field">
+            <label for="f-slug">Slug</label>
+            <input class="input{{if index .Errors "slug"}} is-invalid{{end}}" id="f-slug" name="slug"
+                   value="{{index .Values "slug"}}" data-slug-preview placeholder="auto-from-name">
+            <p class="field__hint">Storefront URL: <span class="slug-preview" data-slug-output>/p/&hellip;</span></p>
+            {{with index .Errors "slug"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+          </div>
+
+          <div class="field">
+            <label for="f-sku">SKU <span aria-hidden="true">*</span></label>
+            <input class="input{{if index .Errors "sku"}} is-invalid{{end}}" id="f-sku" name="sku" required
+                   value="{{index .Values "sku"}}">
+            {{with index .Errors "sku"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+          </div>
+
+          <div class="field">
+            <label for="f-brand">Brand</label>
+            <input class="input" id="f-brand" name="brand" value="{{index .Values "brand"}}">
+            <p class="field__hint">Shown next to the product name on the storefront.</p>
+          </div>
+
+          <div class="field">
+            <label for="f-category">Category <span aria-hidden="true">*</span></label>
+            <select class="input{{if index .Errors "category_id"}} is-invalid{{end}}" id="f-category" name="category_id" required>
+              <option value="">Choose a category&hellip;</option>
+              {{range .Categories}}
+              <option value="{{.ID}}"{{if eq (printf "%d" .ID) (index $.Values "category_id")}} selected{{end}}>{{.Name}}</option>
+              {{end}}
+            </select>
+            {{with index .Errors "category_id"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+          </div>
+
+          <div class="field field--wide">
+            <label for="f-summary">Summary</label>
+            <textarea class="input" id="f-summary" name="summary" rows="2" maxlength="280">{{index .Values "summary"}}</textarea>
+            <p class="field__hint">One sentence shown on cards and in search results.</p>
+          </div>
+
+          <div class="field field--wide">
+            <label for="f-description">Description (Markdown)</label>
+            <textarea class="input input--mono" id="f-description" name="description_md" rows="8">{{index .Values "description_md"}}</textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card__title">Pricing and stock</h2>
+        <div class="form__grid">
+          <div class="field">
+            <label for="f-price">Price (USD) <span aria-hidden="true">*</span></label>
+            <input class="input{{if index .Errors "price"}} is-invalid{{end}}" id="f-price" name="price" required
+                   inputmode="decimal" step="0.01" value="{{index .Values "price"}}">
+            {{with index .Errors "price"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+          </div>
+          <div class="field">
+            <label for="f-compare">Compare-at price</label>
+            <input class="input" id="f-compare" name="compare_at_price" inputmode="decimal" step="0.01"
+                   value="{{index .Values "compare_at_price"}}">
+            {{with index .Errors "compare_at_price"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+          </div>
+          <div class="field">
+            <label for="f-stock">Stock on hand</label>
+            <input class="input" id="f-stock" name="stock" inputmode="numeric" value="{{index .Values "stock"}}">
+            <p class="field__hint">Edits are recorded as a stock movement.</p>
+            {{with index .Errors "stock"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+          </div>
+          <div class="field">
+            <label for="f-threshold">Low-stock threshold</label>
+            <input class="input" id="f-threshold" name="low_stock_threshold" inputmode="numeric"
+                   value="{{index .Values "low_stock_threshold"}}">
+          </div>
+          <div class="field">
+            <label for="f-rating">Rating</label>
+            <input class="input" id="f-rating" name="rating" inputmode="decimal" step="0.1" min="0" max="5"
+                   value="{{index .Values "rating"}}">
+            {{with index .Errors "rating"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+          </div>
+          <div class="field">
+            <label for="f-reviews">Review count</label>
+            <input class="input" id="f-reviews" name="review_count" inputmode="numeric"
+                   value="{{index .Values "review_count"}}">
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card__title">Specifications</h2>
+        <p class="card__hint">Shown as a table on the product page. Rows posted without JavaScript are read server-side.</p>
+        <div class="stack" data-specs-repeater>
+          {{range .Specs}}
+          <div class="repeat" data-spec-row>
+            <input class="input" name="spec_key" value="{{.Key}}" placeholder="Key" aria-label="Specification key">
+            <input class="input" name="spec_value" value="{{.Value}}" placeholder="Value" aria-label="Specification value">
+            <button class="btn btn--ghost btn--sm" type="button" data-spec-remove aria-label="Remove this row">&times;</button>
+          </div>
+          {{end}}
+        </div>
+        <div style="margin-top:12px">
+          <button class="btn btn--ghost btn--sm" type="button" data-spec-add>Add specification</button>
+        </div>
+        {{with index .Errors "specs_json"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+      </section>
+    </div>
+
+    <div class="stack split__narrow">
+      <section class="card">
+        <h2 class="card__title">Publishing</h2>
+        <label class="switch">
+          <input type="checkbox" name="is_published" value="1"{{if eq (index .Values "is_published") "1"}} checked{{end}}>
+          <span class="switch__track" aria-hidden="true"></span>
+          <span class="switch__label">Published to the storefront</span>
+        </label>
+        <label class="switch" style="margin-top:12px">
+          <input type="checkbox" name="is_featured" value="1"{{if eq (index .Values "is_featured") "1"}} checked{{end}}>
+          <span class="switch__track" aria-hidden="true"></span>
+          <span class="switch__label">Featured on the homepage</span>
+        </label>
+      </section>
+
+      <section class="card">
+        <h2 class="card__title">Artwork</h2>
+        <p class="card__hint">Product imagery is generated as SVG &mdash; pick a palette and a silhouette.</p>
+        <div class="artwork-preview" style="margin-bottom:12px">
+          <img src="/admin/artwork" alt="Generated artwork preview" data-artwork-image>
+        </div>
+        <div class="palette" role="group" aria-label="Artwork palette">
+          {{range .Palettes}}
+          <button class="palette__item" type="button" data-palette="{{.Spec}}"
+                  title="{{.Name}}" aria-label="{{.Name}}"
+                  style="background:linear-gradient(135deg,{{index .Palette 0}},{{index .Palette 2}})">
+          </button>
+          {{end}}
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label for="f-glyph">Silhouette</label>
+          <select class="input" id="f-glyph" name="glyph" data-glyph-select>
+            {{range .Glyphs}}<option value="{{.}}">{{.}}</option>{{end}}
+          </select>
+        </div>
+        {{with index .Errors "image_spec"}}<p class="field__hint is-invalid">{{.}}</p>{{end}}
+      </section>
+
+      <div class="form__sticky-actions">
+        <button class="btn btn--primary" type="submit">
+          {{if .ID}}Save changes{{else}}Create product{{end}}
+        </button>
+        <a class="btn btn--ghost" href="/admin/products">Cancel</a>
+      </div>
+    </div>
+  </div>
+</form>
+
+{{if .ID}}
+<section class="card">
+  <h2 class="card__title">Danger zone</h2>
+  <p class="card__hint">Deleting a product removes it from the storefront. Order history keeps the product name.</p>
+  {{if .ShowDelete}}
+  <button class="btn btn--danger" type="button" data-modal-open="delete-product">Delete this product</button>
+  <div class="modal" data-modal="delete-product" role="dialog" aria-modal="true"
+       aria-labelledby="delete-product-title" hidden>
+    <form class="modal__panel" method="post" action="/admin/products/{{.ID}}/delete">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <h2 id="delete-product-title">Delete this product?</h2>
+      <p class="muted">This cannot be undone. The SKU stops being sellable immediately.</p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" type="button" data-modal-close>Keep it</button>
+        <button class="btn btn--danger" type="submit">Delete product</button>
+      </div>
+    </form>
+  </div>
+  {{else}}
+  <p class="muted">Only a superadmin can delete products.</p>
+  {{end}}
+</section>
+{{end}}
+{{end}}

@@ -1,0 +1,77 @@
+{{define "page"}}
+<div class="detail-grid">
+  <div class="card card--table">
+    <div class="card__head">
+      <div><h2 class="card__title">Order history</h2><p class="card__hint">{{len .Orders}} orders</p></div>
+      <a class="btn btn--ghost btn--sm" href="/admin/customers/{{.Customer.ID}}/edit">Edit customer</a>
+    </div>
+    {{if .Orders}}
+    <table class="data-table data-table--sticky">
+      <caption class="sr-only">Order history</caption>
+      <thead><tr><th scope="col">Order</th><th scope="col">Placed</th><th scope="col">Status</th>
+        <th scope="col" class="num">Items</th><th scope="col" class="num">Total</th></tr></thead>
+      <tbody>
+        {{range .Orders}}
+        <tr>
+          <td><a class="row-link" href="/admin/orders/{{.ID}}">{{.Number}}</a></td>
+          <td>{{adminTime .CreatedAt}}</td>
+          <td><span class="{{statusClass .Status}}">{{titleize .Status}}</span></td>
+          <td class="num">{{len .Items}}</td>
+          <td class="num">{{moneyIn .TotalCents .Currency}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    {{template "admin/empty" (dict "Title" "No orders yet" "Message" "This customer has not checked out on the storefront.")}}
+    {{end}}
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <h2 class="card__title">Profile</h2>
+      <dl class="stats-dl">
+        <dt>Email</dt><dd>{{.Customer.Email}}</dd>
+        <dt>Phone</dt><dd>{{if .Customer.Phone}}{{.Customer.Phone}}{{else}}&mdash;{{end}}</dd>
+        <dt>Joined</dt><dd>{{adminTime .Customer.CreatedAt}}</dd>
+        <dt>Last sign-in</dt><dd>{{if .Customer.LastLoginAt}}{{adminTime .Customer.LastLoginAt}}{{else}}never{{end}}</dd>
+        <dt>Orders</dt><dd>{{.OrderCount}}</dd>
+        <dt>Lifetime value</dt><dd>{{.Lifetime}}</dd>
+        <dt>Order total on file</dt><dd>{{.Total}}</dd>
+        {{if .Average}}<dt>Average order</dt><dd>{{.Average}}</dd>{{end}}
+      </dl>
+      <p class="muted">Access:
+        {{if .Locked}}<span class="badge badge--danger">Locked</span>{{else}}<span class="badge badge--success">Active</span>{{end}}</p>
+      {{if .Customer.LockedReason}}<p class="muted">{{.Customer.LockedReason}}</p>{{end}}
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Access</h2>
+      <p class="field__hint">A locked customer cannot sign in to the storefront. Order history and
+        records are preserved.</p>
+      {{if $.CanSettings}}
+      <form class="inline-form" method="post" action="/admin/customers/{{.Customer.ID}}/lock">
+        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+        <input type="hidden" name="locked" value="{{if .Locked}}0{{else}}1{{end}}">
+        <button class="btn {{if .Locked}}btn--primary{{else}}btn--danger{{end}}" type="submit">
+          {{if .Locked}}Unlock account{{else}}Lock account{{end}}</button>
+      </form>
+      {{else}}
+      <p class="muted">Only a superadmin may change account access.</p>
+      {{end}}
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Addresses</h2>
+      {{if .ShippingDoc}}<details open><summary>Shipping</summary><pre class="code-block">{{.ShippingDoc}}</pre></details>{{end}}
+      {{if .BillingDoc}}<details><summary>Billing</summary><pre class="code-block">{{.BillingDoc}}</pre></details>{{end}}
+      {{if not .ShippingDoc}}<p class="muted">No address on file.</p>{{end}}
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Sessions</h2>
+      <p class="muted">{{if .CanLock}}Locking removes the customer&rsquo;s ability to sign in.{{else}}Only a superadmin may lock accounts.{{end}}</p>
+    </div>
+  </div>
+</div>
+{{end}}

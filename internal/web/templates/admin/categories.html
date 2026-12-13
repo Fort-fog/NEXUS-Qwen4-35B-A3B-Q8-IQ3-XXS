@@ -1,0 +1,108 @@
+{{define "page"}}
+<div class="split">
+  <div class="card card--table split__wide">
+    <div class="card__head">
+      <div><h2 class="card__title">Categories</h2><p class="card__hint">{{.Total}} categories &middot; order controls the storefront</p></div>
+    </div>
+    {{if .Categories}}
+    <table class="data-table data-table--sticky" data-categories-table>
+      <caption class="sr-only">Categories</caption>
+      <thead><tr>
+        <th scope="col">Order</th><th scope="col">Name</th><th scope="col">Slug</th>
+        <th scope="col">Tagline</th><th scope="col" class="num">Products</th><th scope="col" class="actions-col">Actions</th>
+      </tr></thead>
+      <tbody>
+        {{range .Categories}}
+        <tr data-category-row data-id="{{.Category.ID}}">
+          <td class="col-order">
+            <span class="order-index" data-order-index>{{.Category.SortOrder}}</span>
+            <span class="order-buttons">
+              <a class="btn btn--ghost btn--xs" href="{{.UpHref}}" aria-label="Move {{.Category.Name}} up"
+                 {{if not .UpHref}}aria-disabled="true"{{end}}>&uarr;</a>
+              <a class="btn btn--ghost btn--xs" href="{{.DownHref}}" aria-label="Move {{.Category.Name}} down"
+                 {{if not .DownHref}}aria-disabled="true"{{end}}>&darr;</a>
+            </span>
+          </td>
+          <td>
+            <form class="inline-edit" method="post" action="/admin/categories/{{.Category.ID}}" data-inline-edit>
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="sort_order" value="{{.Category.SortOrder}}">
+              <input class="input input--bare" name="name" value="{{.Category.Name}}" required aria-label="Name of {{.Category.Name}}">
+              <input type="hidden" name="slug" value="{{.Category.Slug}}">
+              <input type="hidden" name="description" value="{{.Category.Description}}">
+              <input type="hidden" name="tagline" value="{{.Category.Tagline}}">
+              <input type="hidden" name="image_spec" value="{{.Category.ImageSpec}}">
+              <button class="btn btn--ghost btn--xs" type="submit">Save</button>
+            </form>
+          </td>
+          <td><code>{{.Category.Slug}}</code></td>
+          <td>
+            <form class="inline-edit" method="post" action="/admin/categories/{{.Category.ID}}">
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="name" value="{{.Category.Name}}">
+              <input type="hidden" name="slug" value="{{.Category.Slug}}">
+              <input type="hidden" name="sort_order" value="{{.Category.SortOrder}}">
+              <input type="hidden" name="image_spec" value="{{.Category.ImageSpec}}">
+              <input class="input input--bare" name="tagline" value="{{.Category.Tagline}}" aria-label="Tagline of {{.Category.Name}}">
+              <button class="btn btn--ghost btn--xs" type="submit">Save</button>
+            </form>
+          </td>
+          <td class="num">
+            <a href="/admin/products?cat={{.Category.Slug}}">{{.Products}}</a>
+          </td>
+          <td class="actions-col">
+            <a class="btn btn--ghost btn--sm" href="/c/{{.Category.Slug}}" target="_blank" rel="noopener">View</a>
+            {{if .CanDelete}}
+            <button class="btn btn--danger btn--sm" type="button" data-modal-open="delete-cat-{{.Category.ID}}"
+                    {{if .Products}}disabled title="Move the products first"{{end}}>Delete</button>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    {{template "admin/empty" (dict "Title" "No categories yet" "Message" "Create the first category to start building the catalogue.")}}
+    {{end}}
+  </div>
+
+  <div class="card split__narrow">
+    <h2 class="card__title">New category</h2>
+    <form class="form form--stack" method="post" action="/admin/categories">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="field">
+        <label for="cat-name">Name</label>
+        <input class="input" id="cat-name" name="name" required>
+      </div>
+      <div class="field">
+        <label for="cat-slug">Slug</label>
+        <input class="input" id="cat-slug" name="slug" placeholder="generated from the name">
+      </div>
+      <div class="field">
+        <label for="cat-tagline">Tagline</label>
+        <input class="input" id="cat-tagline" name="tagline">
+      </div>
+      <div class="field">
+        <label for="cat-description">Description</label>
+        <textarea class="input" id="cat-description" name="description" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label for="cat-sort">Sort order</label>
+        <input class="input" id="cat-sort" name="sort_order" type="number" min="0" value="0">
+      </div>
+      <button class="btn btn--primary" type="submit">Create category</button>
+    </form>
+  </div>
+</div>
+
+{{if .CanDelete}}
+{{range .Categories}}
+{{if eq .Products 0}}
+{{template "admin/modal" (dict "ID" (printf "delete-cat-%d" .Category.ID)
+  "Title" (printf "Delete %s?" .Category.Name) "Body" "<p>The category is empty, so it can be removed safely.</p>"
+  "Action" (printf "/admin/categories/%d/delete" .Category.ID) "ConfirmLabel" "Delete category" "Danger" true
+  "CSRFToken" $.CSRFToken "Fields" (dict))}}
+{{end}}
+{{end}}
+{{end}}
+{{end}}

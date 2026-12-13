@@ -1,0 +1,179 @@
+{{define "content"}}
+<div class="container">
+  <div class="catalog__head">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a><span class="breadcrumb__sep" aria-hidden="true">/</span>
+      {{if .Category}}
+        <a href="/c">Catalog</a><span class="breadcrumb__sep" aria-hidden="true">/</span>
+        <span aria-current="page">{{.Category.Name}}</span>
+      {{else}}
+        <span aria-current="page">All products</span>
+      {{end}}
+    </nav>
+    <h1 style="margin-top:var(--s-3)">
+      {{if .Category}}{{.Category.Name}}{{else if .Filters.Search}}Search: {{.Filters.Search}}{{else}}All products{{end}}
+    </h1>
+    <p class="lede" style="margin-top:var(--s-2)">
+      {{if .Category}}{{.Category.Tagline}}{{else}}Twenty-odd products, each one chosen because it beats the alternative.{{end}}
+    </p>
+  </div>
+
+  <div class="catalog__layout" data-catalog-root data-endpoint="/api/products"
+       data-page-title="{{.Shell.Title}}"
+       data-default-path="{{.DefaultPath}}"
+       data-base-path="{{if .Category}}/c/{{.Category.Slug}}{{else}}/c{{end}}">
+    <div>
+      <button class="btn btn--ghost filters__toggle" type="button" aria-expanded="false" aria-controls="filters" data-filters-toggle>
+        Filters {{if .Applied}}· active{{end}}
+      </button>
+
+      {{/* The controls submit to the neutral catalogue path: on a category
+      page the chosen category travels as a parameter, so picking another
+      category works without JavaScript too. */}}
+      <form class="filters" id="filters" method="get" action="{{.DefaultPath}}" data-filters data-no-js-hide>
+        {{if .Filters.Search}}<input type="hidden" name="q" value="{{.Filters.Search}}">{{end}}
+        {{if .Filters.Sort}}<input type="hidden" name="sort" value="{{.Filters.Sort}}">{{end}}
+
+        <div class="filters__group">
+          <span class="filters__title">Category</span>
+          <label class="check">
+            <input type="radio" name="category" value=""{{if not .Sidebar.Categories}}{{if not .Filters.CategorySlug}} checked{{end}}{{end}}>
+            <span>All categories</span>
+          </label>
+          {{range .Sidebar.Categories}}
+          <label class="check">
+            <input type="radio" name="category" value="{{.Value}}"{{if .Selected}} checked{{end}}>
+            <span>{{.Label}}</span>
+            <span class="check__count">{{.Count}}</span>
+          </label>
+          {{end}}
+        </div>
+
+        <div class="filters__group">
+          <span class="filters__title">Brand</span>
+          <div class="filters__scroll">
+            {{range .Sidebar.Brands}}
+            <label class="check">
+              <input type="checkbox" name="brand" value="{{.Value}}"{{if .Selected}} checked{{end}}>
+              <span>{{.Label}}</span>
+              <span class="check__count">{{.Count}}</span>
+            </label>
+            {{end}}
+          </div>
+        </div>
+
+        <div class="filters__group" data-price-group{{if not .Sidebar.HasPrice}} hidden{{end}}>
+          <span class="filters__title">Price</span>
+          <div class="range" data-price-range>
+            <span class="range__track"></span>
+            <span class="range__fill" data-price-fill></span>
+            <input type="range" name="min_price" min="{{.Sidebar.MinPriceCents}}" max="{{.Sidebar.MaxPriceCents}}"
+                   step="100" value="{{if .Sidebar.SelectedMin}}{{.Sidebar.SelectedMin}}{{else}}{{.Sidebar.MinPriceCents}}{{end}}"
+                   data-price-min aria-label="Minimum price">
+            <input type="range" name="max_price" min="{{.Sidebar.MinPriceCents}}" max="{{.Sidebar.MaxPriceCents}}"
+                   step="100" value="{{if .Sidebar.SelectedMax}}{{.Sidebar.SelectedMax}}{{else}}{{.Sidebar.MaxPriceCents}}{{end}}"
+                   data-price-max aria-label="Maximum price">
+          </div>
+          <div class="range__values">
+            <span data-price-min-label>{{if .Sidebar.SelectedMin}}{{.Price .Sidebar.SelectedMin}}{{else}}{{.Price .Sidebar.MinPriceCents}}{{end}}</span>
+            <span data-price-max-label>{{if .Sidebar.SelectedMax}}{{.Price .Sidebar.SelectedMax}}{{else}}{{.Price .Sidebar.MaxPriceCents}}{{end}}</span>
+          </div>
+          <p class="field__hint">Values are in cents, matching the catalog API.</p>
+        </div>
+
+        <div class="filters__group">
+          <span class="filters__title">Rating</span>
+          {{range .Sidebar.Ratings}}
+          <label class="check">
+            <input type="radio" name="min_rating" value="{{.Value}}"{{if .Selected}} checked{{end}}>
+            <span>{{stars 4.5 0}} {{.Label}}</span>
+          </label>
+          {{end}}
+          <label class="check">
+            <input type="radio" name="min_rating" value=""{{if not .Filters.MinRating}} checked{{end}}>
+            <span>Any rating</span>
+          </label>
+        </div>
+
+        <div class="filters__group">
+          <span class="filters__title">Availability</span>
+          <label class="check">
+            <input type="checkbox" name="in_stock" value="1"{{if .Sidebar.InStock}} checked{{end}}>
+            <span>In stock only</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" name="featured" value="1"{{if .Sidebar.Featured}} checked{{end}}>
+            <span>Featured picks</span>
+          </label>
+        </div>
+
+        <div class="filters__foot">
+          <button class="btn btn--primary" type="submit">Apply</button>
+          <a class="btn btn--ghost" href="{{if .Category}}/c/{{.Category.Slug}}{{else}}/c{{end}}">Reset</a>
+        </div>
+      </form>
+    </div>
+
+    <div>
+      {{if .Chips}}
+      <div class="chips">
+        {{range .Chips}}
+        <a class="chip" href="{{.Href}}">{{.Label}} <span class="chip__x" aria-hidden="true">×</span><span class="sr-only">Remove filter</span></a>
+        {{end}}
+        <a class="chip" href="{{if .Category}}/c/{{.Category.Slug}}{{else}}/c{{end}}">Clear all</a>
+      </div>
+      {{end}}
+
+      <div class="catalog__bar">
+        <p class="catalog__count">
+          <span data-result-count>{{.Total}}</span> product{{if ne .Total 1}}s{{end}}
+          {{if gt .TotalPages 1}} · page {{.Page}} of {{.TotalPages}}{{end}}
+        </p>
+        <form class="catalog__sort" method="get" action="{{.DefaultPath}}" data-sort-form>
+          <label class="sr-only" for="sort">Sort results</label>
+          {{/* The sort form only carries the order of its own, so every other
+          active filter is mirrored in as a hidden field. */}}
+          {{range .HiddenQuery}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+          <select id="sort" class="select" name="sort" data-sort-select>
+            {{range .SortOptions}}<option value="{{.Value}}"{{if .Choose}} selected{{end}}>{{.Label}}</option>{{end}}
+          </select>
+          <noscript><button class="btn btn--sm btn--ghost" type="submit">Sort</button></noscript>
+        </form>
+      </div>
+
+      <div class="grid grid--products" data-results{{if .Empty}} hidden{{end}}>
+        {{range .Items}}<div>{{template "productCard" .}}</div>{{end}}
+      </div>
+
+      <div class="grid grid--products" data-skeleton hidden aria-hidden="true">
+        {{range seq 8}}<div class="skeleton skeleton--card"></div>{{end}}
+      </div>
+
+      {{if .Empty}}
+      <div class="empty">
+        <svg class="empty__art" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+          <circle cx="28" cy="28" r="16"/><path d="m40 40 12 12"/>
+        </svg>
+        <h2 class="empty__title">Nothing matches those filters</h2>
+        <p class="empty__text">Try widening the price range or clearing a brand. The collection is deliberately small, so over-filtering empties it fast.</p>
+        <a class="btn btn--primary" href="{{if .Category}}/c/{{.Category.Slug}}{{else}}/c{{end}}">Clear filters</a>
+      </div>
+      {{end}}
+
+      <div class="catalog__foot">
+        {{if gt (len .Pages) 0}}
+        <nav class="pagination" aria-label="Pagination">
+          {{if .PrevHref}}<a class="pagination__link" rel="prev" href="{{.PrevHref}}">‹ Prev</a>{{end}}
+          {{range .Pages}}
+            {{if .Current}}<span class="pagination__current" aria-current="page">{{.Label}}</span>
+            {{else if .Href}}<a class="pagination__link" href="{{.Href}}">{{.Label}}</a>
+            {{else}}<span class="pagination__gap" aria-hidden="true">{{.Label}}</span>{{end}}
+          {{end}}
+          {{if .NextHref}}<a class="pagination__link" rel="next" href="{{.NextHref}}">Next ›</a>{{end}}
+        </nav>
+        {{end}}
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

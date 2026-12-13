@@ -1,0 +1,61 @@
+{{define "page"}}
+<form class="filters" method="get" action="/admin/customers" data-filter-form>
+  <div class="filters__row">
+    <input class="input" type="search" name="q" value="{{.Filters.Q}}" placeholder="Name or email"
+           aria-label="Search customers" autocomplete="off" data-autosubmit>
+    <select class="input" name="sort" aria-label="Sort customers">
+      <option value="newest"{{if eq .Filters.Sort "newest"}} selected{{end}}>Newest first</option>
+      <option value="name"{{if eq .Filters.Sort "name"}} selected{{end}}>Name A → Z</option>
+      <option value="value"{{if eq .Filters.Sort "value"}} selected{{end}}>Lifetime value</option>
+      <option value="orders"{{if eq .Filters.Sort "orders"}} selected{{end}}>Order count</option>
+    </select>
+    <button class="btn btn--ghost" type="submit">Apply</button>
+    <a class="btn btn--ghost" href="/admin/customers">Reset</a>
+  </div>
+</form>
+
+<div class="card card--table" data-table-card>
+  {{if .Customers}}
+  <table class="data-table data-table--sticky" data-customers-table>
+    <caption class="sr-only">Customers</caption>
+    <thead><tr>
+      <th scope="col">Customer</th><th scope="col">Joined</th><th scope="col" class="num">Orders</th>
+      <th scope="col" class="num">Lifetime value</th><th scope="col">Access</th>
+      <th scope="col" class="actions-col">Actions</th>
+    </tr></thead>
+    <tbody>
+      {{range .Rows}}
+      <tr data-customer-row data-id="{{.Customer.ID}}">
+        <td><a class="row-link" href="/admin/customers/{{.Customer.ID}}">{{.Customer.Name}}</a><br><span class="muted">{{.Customer.Email}}</span></td>
+        <td>{{adminTime .Customer.CreatedAt}}</td>
+        <td class="num">{{.Orders}}</td>
+        <td class="num">{{.Lifetime}}</td>
+        <td>
+          {{if .Customer.Locked}}<span class="badge badge--danger">Locked</span>
+          {{else}}<span class="badge badge--success">Active</span>{{end}}
+          <span class="muted block">{{titleize .Status}}</span>
+        </td>
+        <td class="actions-col">
+          <div class="row-actions">
+            <a class="btn btn--ghost btn--sm" href="/admin/customers/{{.Customer.ID}}">Open</a>
+            <a class="btn btn--ghost btn--sm" href="/admin/customers/{{.Customer.ID}}/edit">Edit</a>
+            {{if $.CanSettings}}
+            <form class="inline-form" method="post" action="/admin/customers/{{.Customer.ID}}/lock">
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="locked" value="{{if .Customer.Locked}}0{{else}}1{{end}}">
+              <button class="btn {{if .Customer.Locked}}btn--ghost{{else}}btn--danger{{end}} btn--sm" type="submit">{{if .Customer.Locked}}Unlock{{else}}Lock{{end}}</button>
+            </form>
+            {{end}}
+          </div>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  {{template "admin/empty" (dict "Title" "No customers found" "Message" "Shoppers appear here after their first storefront checkout."
+    "Action" "New customer" "Href" "/admin/customers/new")}}
+  {{end}}
+  {{template "admin/pager" .Pager}}
+</div>
+{{end}}

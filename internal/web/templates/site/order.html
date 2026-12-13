@@ -1,0 +1,100 @@
+{{define "content"}}
+<div class="container">
+  {{if .Lookup}}
+  <div class="confirm">
+    <div class="confirm__hero">
+      <p class="eyebrow">Order lookup</p>
+      <h1>Track a NEXUS order</h1>
+      <p class="muted">Enter the order number from your confirmation together with the email address used at checkout.</p>
+      <form method="get" action="/order" style="width:min(460px,100%);display:grid;gap:var(--s-3)">
+        <label class="field">
+          <span class="field__label">Order number</span>
+          <input class="input" type="text" name="number" placeholder="NX-000000" required data-order-number>
+        </label>
+        <label class="field">
+          <span class="field__label">Email address</span>
+          <input class="input" type="email" name="email" value="{{.Email}}" required>
+        </label>
+        <button class="btn btn--primary btn--lg" type="submit" data-order-submit>Find my order</button>
+      </form>
+      <p class="field__hint">Order numbers look like <code>NX-20260115-4821</code>.</p>
+    </div>
+  </div>
+  {{else}}
+  <div class="confirm">
+    <div class="confirm__hero">
+      <span class="confirm__tick" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg>
+      </span>
+      <p class="eyebrow">Order confirmed</p>
+      <h1>Thank you — your order is in</h1>
+      <p class="confirm__number">{{.Order.Number}}</p>
+      <p class="muted">Status: <span class="badge badge--success">{{.Order.Status}}</span></p>
+      <ul class="confirm__list">
+        {{range .NextSteps}}<li><span aria-hidden="true">→</span><span>{{.}}</span></li>{{end}}
+      </ul>
+    </div>
+
+    <section class="checkout__section">
+      <h2>What happens next</h2>
+      <div class="grid grid--categories" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        {{range .Steps}}
+        <article class="editorial" style="grid-template-columns:1fr">
+          <p class="eyebrow">{{.Kicker}}</p>
+          <h3>{{.Title}}</h3>
+          <p>{{.Body}}</p>
+        </article>
+        {{end}}
+      </div>
+    </section>
+
+    <section class="checkout__section">
+      <h2>Order summary</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th scope="col">Item</th><th scope="col" class="table__num">Qty</th><th scope="col" class="table__num">Unit</th><th scope="col" class="table__num">Line total</th></tr>
+          </thead>
+          <tbody>
+            {{range .Order.Items}}
+            <tr>
+              <th scope="row">
+                {{if .Slug}}<a href="/p/{{.Slug}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}
+                <br><span class="muted" style="font-weight:400">SKU {{.SKU}}</span>
+              </th>
+              <td class="table__num">{{.Quantity}}</td>
+              <td class="table__num">{{$.Price .UnitPriceCents}}</td>
+              <td class="table__num">{{$.Price .LineTotalCents}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+          <tfoot>
+            <tr><th scope="row" colspan="3">Subtotal</th><td class="table__num">{{.Price .Order.SubtotalCents}}</td></tr>
+            {{if .Order.DiscountCents}}<tr><th scope="row" colspan="3">Promotion{{with .Order.CouponCode}} ({{.}}){{end}}</th><td class="table__num">−{{.Price .Order.DiscountCents}}</td></tr>{{end}}
+            <tr><th scope="row" colspan="3">Delivery ({{.Order.DeliveryMethod}})</th><td class="table__num">{{if eq .Order.ShippingCents 0}}Free{{else}}{{.Price .Order.ShippingCents}}{{end}}</td></tr>
+            <tr><th scope="row" colspan="3">Tax</th><td class="table__num">{{.Price .Order.TaxCents}}</td></tr>
+            <tr><th scope="row" colspan="3">Total paid</th><td class="table__num"><strong>{{.Price .Order.TotalCents}}</strong></td></tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="form-grid" style="margin-top:var(--s-5)">
+        <dl class="review-block">
+          <div><dt>Placed</dt><dd>{{datetimeOr .Order.PlacedAt}}</dd></div>
+          <div><dt>Email</dt><dd>{{.Order.Email}}</dd></div>
+          <div><dt>Payment reference</dt><dd>{{.Order.PaymentRef}}</dd></div>
+        </dl>
+        <dl class="review-block">
+          <div><dt>Ship to</dt><dd>{{with .Order.Shipping}}{{.Name}}<br>{{.Line1}}{{if .Line2}}<br>{{.Line2}}{{end}}<br>{{.City}}, {{.Region}} {{.PostalCode}}<br>{{.Country}}{{end}}</dd></div>
+        </dl>
+      </div>
+      <p class="field__hint">{{.Order.PaymentNote}}</p>
+      <div class="row row--wrap" style="margin-top:var(--s-5)">
+        <a class="btn btn--primary" href="/c">Continue shopping</a>
+        <a class="btn btn--ghost" href="mailto:{{.Settings.SupportEmail}}?subject=Order%20{{.Order.Number}}">Contact support about this order</a>
+      </div>
+    </section>
+  </div>
+  {{end}}
+</div>
+{{end}}

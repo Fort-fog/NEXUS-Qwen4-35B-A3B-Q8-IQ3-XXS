@@ -1,0 +1,87 @@
+{{define "admin/login"}}<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow">
+<title>Sign in &middot; NEXUS Admin</title>
+<link rel="icon" href="/img/brand/NEXUS.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/base.css?v={{.Version}}">
+<link rel="stylesheet" href="/static/css/components.css?v={{.Version}}">
+<link rel="stylesheet" href="/static/css/admin.css?v={{.Version}}">
+<meta name="csrf-token" content="">
+</head>
+<body class="auth">
+<a class="skip-link" href="#credentials">Skip to sign-in form</a>
+
+<main class="auth__split">
+  <section class="auth__form-pane">
+    <div class="auth__inner">
+      <a class="brand brand--lg" href="/">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__word">NEXUS</span>
+      </a>
+      <p class="auth__eyebrow">Administration console</p>
+      <h1 class="auth__title">Sign in to manage the store</h1>
+      <p class="auth__lede">Catalogue, inventory, orders and settings for
+        {{if .StoreName}}{{.StoreName}}{{else}}the NEXUS storefront{{end}}.
+        Sessions expire automatically after {{.SessionHours}} hours of inactivity.</p>
+
+      {{if .Error}}
+      <div class="alert alert--error" role="alert" tabindex="-1" data-auth-error>
+        <strong>{{.ErrorTitle}}</strong>
+        <p>{{.Error}}</p>
+        {{if .LockoutUntil}}<p class="alert__meta">Try again after {{.LockoutUntil}}.</p>{{end}}
+      </div>
+      {{end}}
+
+      {{if .Changed}}
+      <p class="alert alert--info" role="status">Password updated. Use the new password next time.</p>
+      {{end}}
+
+      <form class="auth__form" method="post" action="/admin/login">
+        <input type="hidden" name="next" value="{{.Next}}">
+
+        <div class="field">
+          <label for="email">Work email</label>
+          <input class="input input--lg" id="email" name="email" type="email" required
+                 autocomplete="username" autocapitalize="off" spellcheck="false"
+                 placeholder="admin@nexus.test" value="{{if .SubmittedEmail}}{{.SubmittedEmail}}{{end}}"
+                 autofocus{{if .Error}} aria-invalid="true" aria-describedby="auth-help"{{end}}>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input input--lg" id="password" name="password" type="password" required
+                 autocomplete="off" data-password-autocomplete-off>
+        </div>
+
+        <button class="btn btn--primary btn--lg btn--block" type="submit">Sign in</button>
+      </form>
+
+      <p class="auth__help" id="auth-help">Five failed attempts lock the account for
+        {{.LockoutMinutes}} minutes. Browsers are asked not to remember console passwords.</p>
+
+      <p class="auth__foot"><a href="/">Back to the storefront</a></p>
+    </div>
+  </section>
+
+  <section class="auth__art" aria-hidden="true">
+    <div class="auth__art-frame">
+      <img class="auth__art-img" src="/img/hero/showcase.svg" alt="" width="1200" height="1200" loading="eager">
+    </div>
+    <div class="auth__art-copy">
+      <p class="auth__art-kicker">NEXUS Operations</p>
+      <h2 class="auth__art-title">Every order, dollar and unit in one console.</h2>
+      <ul class="auth__art-list">
+        <li>Live revenue, conversion and stock signals</li>
+        <li>Catalogue and inventory editing with a full audit trail</li>
+        <li>Order workflow with legal status transitions</li>
+      </ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>
+{{end}}

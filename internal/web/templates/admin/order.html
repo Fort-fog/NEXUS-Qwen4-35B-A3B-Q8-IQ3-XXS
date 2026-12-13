@@ -1,0 +1,95 @@
+{{define "page"}}
+<div class="detail-grid">
+  <div class="card card--table">
+    <div class="card__head">
+      <div><h2 class="card__title">Items</h2><p class="card__hint">{{len .Items}} line items</p></div>
+      <span class="{{statusClass .Order.Status}}">{{titleize .Order.Status}}</span>
+    </div>
+    <table class="data-table">
+      <caption class="sr-only">Order items</caption>
+      <thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col" class="num">Qty</th>
+        <th scope="col" class="num">Unit</th><th scope="col" class="num">Line total</th></tr></thead>
+      <tbody>
+        {{range .Items}}
+        <tr>
+          <td>{{.ProductName}}</td>
+          <td><code>{{.SKU}}</code></td>
+          <td class="num">{{.Quantity}}</td>
+          <td class="num">{{moneyIn .UnitPriceCents $.Order.Currency}}</td>
+          <td class="num">{{moneyIn .LineTotalCents $.Order.Currency}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="5">This order has no line items.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <h2 class="card__title">Totals</h2>
+      <dl class="stats-dl">
+        <dt>Subtotal</dt><dd>{{.Subtotal}}</dd>
+        {{if ne .Discount "$0.00"}}<dt>Discount</dt><dd>&minus;{{.Discount}}</dd>{{end}}
+        <dt>Shipping</dt><dd>{{.Shipping}}</dd>
+        <dt>Tax</dt><dd>{{.Tax}}</dd>
+        <dt><strong>Total</strong></dt><dd><strong>{{.Total}}</strong></dd>
+      </dl>
+      <p class="field__hint">Payment reference <code>{{.Order.PaymentRef}}</code> &middot; delivery
+        {{titleize .Order.DeliveryMethod}}</p>
+      {{if .ShippingDoc}}<details><summary>Shipping address</summary><pre class="code-block">{{.ShippingDoc}}</pre></details>{{end}}
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Customer</h2>
+      {{if .Customer}}
+      <p><a class="row-link" href="{{.CustomerURL}}">{{.Customer.Name}}</a><br>
+        <span class="muted">{{.Customer.Email}}</span></p>
+      {{if .Customer.Phone}}<p class="muted">{{.Customer.Phone}}</p>{{end}}
+      {{else}}
+      <p class="muted">Guest checkout</p>
+      {{end}}
+      <p class="muted">{{.Order.Email}} &middot; placed {{adminTime .Order.CreatedAt}}</p>
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Update status</h2>
+      <p class="field__hint">Only the legal transitions from
+        <strong>{{titleize .Order.Status}}</strong> are offered.</p>
+      {{if .NextStatus}}
+      <div class="row-actions">
+        {{range .NextStatus}}
+        <form class="inline-form" method="post" action="/admin/orders/{{$.Order.ID}}/status">
+          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+          <input type="hidden" name="status" value="{{.}}">
+          <button class="btn btn--primary btn--sm" type="submit">Mark as {{titleize .}}</button>
+        </form>
+        {{end}}
+      </div>
+      {{else}}
+      <p class="muted">This status is final &mdash; no further transitions are allowed.</p>
+      {{end}}
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Internal notes</h2>
+      <form class="form form--stack" method="post" action="/admin/orders/{{.Order.ID}}/note">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <div class="field">
+          <label for="note">Add a note</label>
+          <textarea class="input" id="note" name="note" rows="3" maxlength="2000"
+                    placeholder="Visible to staff only"></textarea>
+        </div>
+        <button class="btn btn--primary" type="submit">Save note</button>
+      </form>
+      {{if .Notes}}
+      <ul class="notes">
+        {{range .Notes}}<li>{{.}}</li>{{end}}
+      </ul>
+      {{else}}
+      <p class="muted">No notes yet.</p>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}

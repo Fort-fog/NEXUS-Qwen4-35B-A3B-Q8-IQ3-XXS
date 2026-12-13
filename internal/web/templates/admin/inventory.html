@@ -1,0 +1,115 @@
+{{define "page"}}
+<section class="kpis">
+  <article class="kpi kpi--warning"><p class="kpi__label">Low stock</p><p class="kpi__value">{{len .LowStock}}</p><p class="kpi__hint">At or below threshold</p></article>
+  <article class="kpi"><p class="kpi__label">Movements (30 days)</p><p class="kpi__value">{{.MovementsN}}</p><p class="kpi__hint">Checkouts, cancellations and adjustments</p></article>
+  <article class="kpi kpi--success"><p class="kpi__label">Stock value</p><p class="kpi__value">{{.StockValue}}</p><p class="kpi__hint">Cost-free valuation at list price</p></article>
+</section>
+
+<div class="split">
+  <div class="card card--table split__wide">
+    <div class="card__head"><div><h2 class="card__title">Needs restocking</h2>
+      <p class="card__hint">Quick actions apply a movement with a recorded reason</p></div></div>
+    {{if .LowStock}}
+    <table class="data-table data-table--sticky">
+      <caption class="sr-only">Low stock products</caption>
+      <thead><tr><th scope="col">Product</th><th scope="col" class="num">Stock</th><th scope="col" class="num">Threshold</th>
+        <th scope="col">Last movement</th><th scope="col" class="actions-col">Restock</th></tr></thead>
+      <tbody>
+        {{range .LowStock}}
+        <tr data-low-row data-id="{{.ID}}">
+          <td><a class="row-link" href="/admin/products?q={{.SKU}}">{{.Name}}</a>
+            <span class="muted block">{{.SKU}} &middot; {{.Brand}} &middot; {{.Category}}</span></td>
+          <td class="num"><span class="badge {{if le .Stock 0}}badge--danger{{else}}badge--warning{{end}}">{{.Stock}}</span></td>
+          <td class="num">{{.Threshold}}</td>
+          <td>{{if .LastMovedAt}}{{adminTime .LastMovedAt}}{{else}}never{{end}}</td>
+          <td class="actions-col">
+            <div class="row-actions">
+              <form class="inline-form" method="post" action="/admin/inventory/adjust">
+                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                <input type="hidden" name="product_id" value="{{.ID}}">
+                <input type="hidden" name="mode" value="delta">
+                <input type="hidden" name="delta" value="25">
+                <input type="hidden" name="reason" value="Quick restock +25">
+                <button class="btn btn--ghost btn--xs" type="submit">+25</button>
+              </form>
+              <form class="inline-form" method="post" action="/admin/inventory/adjust">
+                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                <input type="hidden" name="product_id" value="{{.ID}}">
+                <input type="hidden" name="mode" value="delta">
+                <input type="hidden" name="delta" value="100">
+                <input type="hidden" name="reason" value="Quick restock +100">
+                <button class="btn btn--ghost btn--xs" type="submit">+100</button>
+              </form>
+              <a class="btn btn--ghost btn--xs" href="/admin/products?q={{.SKU}}">Edit</a>
+            </div>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    {{template "admin/empty" (dict "Title" "Every product is comfortably stocked" "Message" "Nothing is at or below its low-stock threshold.")}}
+    {{end}}
+  </div>
+
+  <div class="card split__narrow">
+    <h2 class="card__title">Adjust stock</h2>
+    <form class="form form--stack" method="post" action="/admin/inventory/adjust">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="field">
+        <label for="inv-product">Product</label>
+        <select class="input" id="inv-product" name="product_id" required>
+          {{range .Products}}<option value="{{.ID}}">{{.Label}} ({{.Stock}})</option>{{end}}
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="inv-mode">Mode</label>
+          <select class="input" id="inv-mode" name="mode" data-inv-mode>
+            <option value="delta">Change by</option>
+            <option value="absolute">Set to</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inv-delta">Quantity</label>
+          <input class="input" id="inv-delta" name="delta" type="number" value="10" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="inv-reason">Reason</label>
+        <input class="input" id="inv-reason" name="reason" required maxlength="240"
+               placeholder="Cycle count, receiving note, damage&hellip;">
+        <p class="field__hint">Stored with the movement and shown in the audit trail.</p>
+      </div>
+      <button class="btn btn--primary" type="submit">Apply adjustment</button>
+    </form>
+  </div>
+</div>
+
+<div class="card card--table">
+  <div class="card__head"><div><h2 class="card__title">Movement history</h2>
+    <p class="card__hint">The newest 40 stock changes across the catalogue. Sales, cancellations and manual adjustments are all recorded here.</p></div></div>
+  {{if .Movements}}
+  <table class="data-table data-table--sticky">
+    <caption class="sr-only">Inventory movements</caption>
+    <thead><tr><th scope="col">When</th><th scope="col">Product</th><th scope="col" class="num">Change</th>
+      <th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col">Reason</th><th scope="col">Actor</th></tr></thead>
+    <tbody>
+      {{range .Movements}}
+      <tr>
+        <td>{{adminTime .CreatedAt}}</td>
+        <td><a href="/admin/products?q={{.SKU}}">{{.ProductName}}</a><br><code class="muted">{{.SKU}}</code></td>
+        <td class="num {{if ge .Delta 0}}is-positive{{else}}is-negative{{end}}">{{if ge .Delta 0}}+{{end}}{{.Delta}}</td>
+        <td class="num">{{.StockBefore}}</td>
+        <td class="num">{{.StockAfter}}</td>
+        <td>{{.Reason}}</td>
+        <td>{{.Actor}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  {{template "admin/empty" (dict "Title" "No movements recorded yet" "Message" "The ledger starts empty on a freshly seeded catalogue: the demo order history was written directly and never passed through stock. Every checkout, cancellation and manual adjustment from now on is recorded here with its before and after level.")}}
+  {{end}}
+</div>
+{{end}}

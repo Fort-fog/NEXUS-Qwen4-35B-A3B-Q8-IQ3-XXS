@@ -1,0 +1,154 @@
+{{define "content"}}
+<div class="container">
+  {{template "breadcrumb" .Breadcrumb}}
+
+  {{with .Item}}
+  {{ $item := . }}
+  <div class="product" data-product data-slug="{{ $item.Slug }}">
+    <div class="gallery">
+      <figure class="gallery__main" data-gallery-main>
+        <img src="{{(index $.Gallery 0).Src}}" alt="{{(index $.Gallery 0).Alt}}"
+             width="1000" height="1000" fetchpriority="high" decoding="async" data-gallery-image>
+        <figcaption class="badge badge--accent gallery__label">{{(index $.Gallery 0).Label}}</figcaption>
+      </figure>
+      <div class="gallery__thumbs" role="tablist" aria-label="Product views">
+        {{range $index, $view := $.Gallery}}
+        <button class="gallery__thumb{{if eq $index 0}} is-active{{end}}" type="button" role="tab"
+                aria-selected="{{if eq $index 0}}true{{else}}false{{end}}"
+                data-gallery-thumb data-src="{{$view.Src}}" data-alt="{{$view.Alt}}" data-label="{{$view.Label}}">
+          <img src="{{$view.Src}}" alt="{{$view.Alt}}" width="200" height="200" loading="lazy" decoding="async">
+          <span class="sr-only">{{$view.Label}} view</span>
+        </button>
+        {{end}}
+      </div>
+    </div>
+
+    <div class="product__info">
+      <p class="eyebrow"><a href="/c/{{ $item.Category }}">{{ $item.CategoryName }}</a> · {{ $item.Brand }}</p>
+      <h1 class="product__title">{{ $item.Name }}</h1>
+
+      <div class="product__meta">
+        <span class="rating-line">
+          {{stars $item.Rating $item.ReviewCount}}
+          <span class="rating-line__score">{{printf "%.1f" $item.Rating}}</span>
+          <span>({{ $item.ReviewCount }} verified reviews)</span>
+        </span>
+        {{if $item.InStock}}
+          {{if $item.LowStock}}<span class="badge badge--warning">Only {{ $item.Stock }} left</span>
+          {{else}}<span class="badge badge--success">In stock</span>{{end}}
+        {{else}}<span class="badge badge--danger">Sold out</span>{{end}}
+        <span class="badge badge--quiet">SKU {{ $item.SKU }}</span>
+      </div>
+
+      <p class="lede" style="margin-top:var(--s-4)">{{ $item.Summary }}</p>
+
+      <div class="product__price">
+        <span class="price price--xl">{{ $item.Price }}</span>
+        {{with $item.CompareAt}}<span class="price__was">{{.}}</span>{{end}}
+        <span class="price__unit">Duties included · ships in 1 working day</span>
+      </div>
+
+      <div class="product__buy">
+        {{if $item.InStock}}
+        <form class="product__buyrow" method="post" action="/cart/add" data-add-to-cart data-slug="{{ $item.Slug }}">
+          <input type="hidden" name="product_slug" value="{{ $item.Slug }}">
+          <input type="hidden" name="quantity" value="1">
+          <input type="hidden" name="next" value="stay">
+          {{with $.Cart.CSRFToken}}<input type="hidden" name="csrf_token" value="{{.}}">{{end}}
+          <div class="stepper" data-stepper>
+            <button class="stepper__btn" type="button" data-step="-1" aria-label="Decrease quantity">−</button>
+            <label class="sr-only" for="qty">Quantity</label>
+            <input id="qty" class="stepper__input" type="number" name="quantity" value="1" min="1"
+                   max="{{$.MaxQuantity}}" inputmode="numeric" data-step-input>
+            <button class="stepper__btn" type="button" data-step="1" aria-label="Increase quantity">+</button>
+          </div>
+          <button class="btn btn--primary btn--lg" type="submit" data-add-button>Add to basket</button>
+        </form>
+        <a class="btn btn--secondary btn--block" href="/cart">Go to basket</a>
+        {{else}}
+        <p class="alert alert--info">This piece is between production runs. Join the newsletter in the footer and we will tell you the day it is back.</p>
+        {{end}}
+
+        <ul class="product__assurance">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Free carbon-neutral delivery over {{$.Price $.FreeShippingAt}}</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Two year warranty, extendable to five</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>30-day returns, collection arranged by us</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <section class="section section--tight">
+    <div class="tabs" role="tablist" aria-label="Product information">
+      <button class="tabs__btn" type="button" role="tab" id="tab-description" aria-controls="panel-description" aria-selected="true">Description</button>
+      <button class="tabs__btn" type="button" role="tab" id="tab-specs" aria-controls="panel-specs" aria-selected="false">Specifications</button>
+      <button class="tabs__btn" type="button" role="tab" id="tab-reviews" aria-controls="panel-reviews" aria-selected="false">Reviews</button>
+      <button class="tabs__btn" type="button" role="tab" id="tab-delivery" aria-controls="panel-delivery" aria-selected="false">Delivery</button>
+    </div>
+
+    <div class="tabs__panel prose" role="tabpanel" id="panel-description" aria-labelledby="tab-description">
+      {{range paragraphs $item.Description}}<p>{{.}}</p>{{end}}
+      {{with $.Tags}}
+      <div class="row row--wrap" style="margin-top:var(--s-5)">
+        {{range .}}<span class="tag">{{.}}</span>{{end}}
+      </div>
+      {{end}}
+    </div>
+
+    <div class="tabs__panel" role="tabpanel" id="panel-specs" aria-labelledby="tab-specs" hidden>
+      <dl class="spec-list">
+        {{range $.Specs}}<div><dt>{{.Key}}</dt><dd>{{.Value}}</dd></div>{{end}}
+        <div><dt>SKU</dt><dd>{{ $item.SKU }}</dd></div>
+        <div><dt>Brand</dt><dd>{{ $item.Brand }}</dd></div>
+        <div><dt>Category</dt><dd>{{ $item.CategoryName }}</dd></div>
+        <div><dt>Released</dt><dd>{{date $item.CreatedAt}}</dd></div>
+      </dl>
+    </div>
+
+    <div class="tabs__panel" role="tabpanel" id="panel-reviews" aria-labelledby="tab-reviews" hidden>
+      <div class="review-summary">
+        <div class="review-summary__score">
+          <b>{{printf "%.1f" $item.Rating}}</b>
+          {{stars $item.Rating 0}}
+          <small class="muted">{{ $item.ReviewCount }} verified reviews</small>
+        </div>
+        <div class="review-bars">
+          <div class="review-bar">
+            <span>Score</span>
+            <span class="review-bar__track"><span class="review-bar__fill" style="width:{{ratingPercent $item.Rating}}%"></span></span>
+            <span>{{printf "%.1f" $item.Rating}} / 5</span>
+          </div>
+          <p class="muted">
+            Only verified purchases are published. Scores are re-averaged weekly and a product needs at
+            least ten reviews before it can appear in the best-rated ranking.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs__panel prose" role="tabpanel" id="panel-delivery" aria-labelledby="tab-delivery" hidden>
+      <p>Orders placed before 15:00 leave the workshop the same working day. Standard delivery is
+      {{$.Price $.Settings.FlatShipping}} and free over {{$.Price $.FreeShippingAt}}; express arrives the next
+      working day for {{$.Price $.Settings.ExpressShipping}}. Collection from the London atelier is free.</p>
+      <p>Everything ships plastic-free and carbon-offset. Returns are free within 30 days.</p>
+    </div>
+  </section>
+
+  {{with $.Related}}
+  <section class="section section--tight" aria-labelledby="related-heading">
+    <div class="section__head">
+      <div>
+        <p class="eyebrow">Pairs well with</p>
+        <h2 id="related-heading">Related products</h2>
+      </div>
+      <a class="btn btn--ghost" href="/c/{{ $item.Category }}">More in {{ $item.CategoryName }}</a>
+    </div>
+    <div class="grid grid--products">
+      {{range .}}<div>{{template "productCard" .}}</div>{{end}}
+    </div>
+  </section>
+  {{end}}
+  {{end}}
+</div>
+<script type="application/ld+json">{{jsonld .StructuredData}}</script>
+{{end}}

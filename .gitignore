@@ -1,0 +1,32 @@
+# Build artifacts
+/bin/
+
+# Runtime data
+/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Test & coverage artifacts
+coverage.out
+coverage.html
+*.test
+*.out
+
+# Node (frontend tooling, if ever added)
+node_modules/
+
+# Editor / OS noise
+.DS_Store
+*.swp
+
+# Local scratch space
+.tmp/
+
+# Local browser/test output: retain only the original helper source files.
+/work/*
+!/work/browser-journey.mjs
+!/work/journey.py
+!/work/journey.sh
+!/work/probe.mjs

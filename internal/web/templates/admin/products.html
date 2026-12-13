@@ -1,0 +1,119 @@
+{{define "page"}}
+<form class="filters" method="get" action="/admin/products" data-filter-form>
+  <input type="hidden" name="sort" value="{{.Filters.Sort}}">
+  <div class="filters__row">
+    <input class="input" type="search" name="q" value="{{.Filters.Q}}" placeholder="Name, SKU or brand"
+           aria-label="Search products" autocomplete="off" data-autosubmit>
+    <select class="input" name="cat" aria-label="Category" data-autosubmit>
+      <option value="">All categories</option>
+      {{range .Categories}}<option value="{{.Slug}}"{{if eq .Slug $.Filters.Cat}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+    <select class="input" name="state" aria-label="Publication state" data-autosubmit>
+      <option value="all">All states</option>
+      <option value="published"{{if eq .Filters.State "published"}} selected{{end}}>Published</option>
+      <option value="draft"{{if eq .Filters.State "draft"}} selected{{end}}>Drafts</option>
+      <option value="archived"{{if eq .Filters.State "archived"}} selected{{end}}>Archived</option>
+    </select>
+    <select class="input" name="stock" aria-label="Stock state" data-autosubmit>
+      <option value="all">Any stock</option>
+      <option value="in"{{if eq .Filters.Stock "in"}} selected{{end}}>In stock</option>
+      <option value="low"{{if eq .Filters.Stock "low"}} selected{{end}}>Low stock</option>
+      <option value="out"{{if eq .Filters.Stock "out"}} selected{{end}}>Out of stock</option>
+    </select>
+    <select class="input" name="sort" aria-label="Sort order">
+      {{range .SortOptions}}<option value="{{.Key}}"{{if eq .Key $.Sort}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+    <button class="btn btn--ghost" type="submit">Apply</button>
+    <a class="btn btn--ghost" href="/admin/products">Reset</a>
+  </div>
+</form>
+
+<div class="card" data-bulk-bar hidden>
+  <div class="bulk" data-bulk>
+    <p class="bulk__count"><span data-bulk-count>0</span> selected</p>
+    <select class="input" data-bulk-action aria-label="Bulk action">
+      <option value="">Choose an action</option>
+      <option value="publish">Publish</option>
+      <option value="unpublish">Move to draft</option>
+      <option value="restock">Restock +25</option>
+      <option value="delete"{{if not $.CanDelete}} disabled{{end}}>Archive</option>
+    </select>
+    <button class="btn btn--primary btn--sm" type="button" data-bulk-apply>Apply to selection</button>
+    <button class="btn btn--ghost btn--sm" type="button" data-bulk-clear>Clear</button>
+  </div>
+</div>
+
+<div class="card card--table" data-table-card>
+  {{if .Products}}
+  <table class="data-table data-table--sticky" data-products-table>
+    <caption class="sr-only">Products</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="col-check"><span class="sr-only">Select</span></th>
+        <th scope="col">Product</th>
+        <th scope="col">SKU</th>
+        <th scope="col">Category</th>
+        <th scope="col" class="num">Price</th>
+        <th scope="col">Stock</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="actions-col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Products}}
+      {{$state := stockState .}}
+      <tr data-product-row data-id="{{.ID}}">
+        <td class="col-check">
+          <input type="checkbox" data-bulk-check value="{{.ID}}" aria-label="Select {{.Name}}">
+        </td>
+        <td data-cell="name">
+          <a class="row-link" href="/admin/products/{{.ID}}/edit">{{.Name}}</a>
+          <span class="muted block">{{.Brand}}</span>
+        </td>
+        <td data-cell="sku"><code>{{.SKU}}</code></td>
+        <td data-cell="category">{{.CategoryName}}</td>
+        <td class="num" data-cell="price">{{moneyIn .PriceCents .Currency}}</td>
+        <td data-cell="stock">
+          <span class="{{stockClass $state}}">{{stockLabel $state}}</span>
+          <span class="muted block">{{.Stock}} on hand</span>
+        </td>
+        <td data-cell="status">
+          {{if .DeletedAt}}<span class="chip chip--muted">Archived</span>
+          {{else if .IsPublished}}<span class="chip chip--success">Published</span>
+          {{else}}<span class="chip chip--muted">Draft</span>{{end}}
+          {{if .IsFeatured}}<span class="chip chip--info">Featured</span>{{end}}
+        </td>
+        <td class="actions-col">
+          <div class="row-actions">
+            <a class="btn btn--ghost btn--sm" href="/admin/products/{{.ID}}/edit">Edit</a>
+            <a class="btn btn--ghost btn--sm" href="/p/{{.Slug}}" target="_blank" rel="noopener">View</a>
+            <form method="post" action="/admin/products/{{.ID}}/publish" class="inline-form" data-publish-form>
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="published" value="{{if .IsPublished}}0{{else}}1{{end}}">
+              <button class="btn btn--ghost btn--sm" type="submit"
+                      data-publish-toggle data-optimistic>{{if .IsPublished}}Unpublish{{else}}Publish{{end}}</button>
+            </form>
+            {{if $.CanDelete}}
+            <button class="btn btn--danger btn--sm" type="button" data-modal-open="delete-product-{{.ID}}">Archive</button>
+            {{end}}
+          </div>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  {{template "admin/empty" (dict "Title" "No products match" "Message" "Adjust the filters or create a new product." "Action" "New product" "Href" "/admin/products/new")}}
+  {{end}}
+  {{template "admin/pager" .Pager}}
+</div>
+
+{{if .CanDelete}}
+{{range .Products}}
+{{template "admin/modal" (dict "ID" (printf "delete-product-%d" .ID) "Title" (printf "Archive %s?" .Name)
+  "Body" (printf "<p>This removes the product from the storefront. You can restore it later.</p>")
+  "Action" (printf "/admin/products/%d/delete" .ID) "ConfirmLabel" "Archive product" "Danger" true
+  "CSRFToken" $.CSRFToken "Fields" (dict))}}
+{{end}}
+{{end}}
+{{end}}

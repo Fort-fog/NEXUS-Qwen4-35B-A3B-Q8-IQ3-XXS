@@ -1,0 +1,171 @@
+{{define "content"}}
+<section class="hero" data-hero data-parallax>
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow" data-reveal>{{.Hero.Eyebrow}}</p>
+      <h1 class="hero__title" data-reveal data-reveal-delay="1">{{.Hero.Headline}}</h1>
+      <p class="lede hero__sub" data-reveal data-reveal-delay="2">{{.Hero.Subheadline}}</p>
+      <div class="hero__cta" data-reveal data-reveal-delay="3">
+        <a class="btn btn--primary btn--lg" href="{{.Hero.CTAHref}}">{{.Hero.CTALabel}}</a>
+        <a class="btn btn--ghost btn--lg" href="{{.Hero.SecondaryHref}}">{{.Hero.SecondaryLabel}}</a>
+      </div>
+      {{if .Highlights}}
+      <div class="hero__stats">
+        {{range .Highlights}}
+        <div class="hero__stat" data-reveal>
+          <b>{{.Value}}</b>
+          <span>{{.Label}}</span>
+        </div>
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+
+    <div class="hero__stage">
+      <div class="hero__layer hero__layer--back" data-parallax-layer="0.06"></div>
+      <div class="hero__frame" data-parallax-layer="0.14">
+        <img src="{{.Hero.Product}}" alt="{{.Hero.ProductAlt}}" width="1200" height="825" fetchpriority="high" decoding="async">
+        <div class="hero__chip">
+          <span class="hero__pulse" aria-hidden="true"></span>
+          <span>In stock and shipping today</span>
+        </div>
+      </div>
+      <div class="hero__marquee" aria-hidden="true">
+        <ul>
+          {{range .Nav}}<li>{{.Name}}</li>{{end}}
+          {{range .Nav}}<li>{{.Name}}</li>{{end}}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{with .Categories}}
+<section class="section section--tight" aria-labelledby="cats-heading">
+  <div class="container">
+    <div class="section__head">
+      <div>
+        <p class="eyebrow">Categories</p>
+        <h2 id="cats-heading">Six disciplines, one standard</h2>
+      </div>
+      <a class="btn btn--ghost" href="/c">Browse everything</a>
+    </div>
+    <div class="grid grid--categories">
+      {{range .}}
+      <a class="cat-tile" href="/c/{{.Slug}}" data-reveal>
+        <img src="{{.Image}}" alt="{{.Name}}" width="640" height="400" loading="lazy" decoding="async">
+        <span class="cat-tile__body">
+          <span class="cat-tile__name">{{.Name}}</span>
+          <span class="cat-tile__meta">{{.ProductCount}} products{{with .Tagline}} · {{truncate . 40}}{{end}}</span>
+        </span>
+      </a>
+      {{end}}
+    </div>
+  </div>
+</section>
+{{end}}
+
+{{with .Featured}}
+<section class="section" aria-labelledby="featured-heading">
+  <div class="container">
+    <div class="section__head">
+      <div>
+        <p class="eyebrow">Editor's selection</p>
+        <h2 id="featured-heading">Featured this month</h2>
+        <p class="muted">The pieces our team would put in their own studio.</p>
+      </div>
+      <div class="carousel__controls" data-carousel-controls>
+        <button class="icon-btn" type="button" data-carousel-prev aria-label="Previous products">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button class="icon-btn" type="button" data-carousel-next aria-label="Next products">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="carousel" data-carousel>
+      <div class="carousel__viewport" tabindex="0" role="region" aria-label="Featured products carousel">
+        <div class="carousel__track" data-carousel-track>
+          {{range .}}
+          <div>{{template "productCard" .}}</div>
+          {{end}}
+        </div>
+      </div>
+      <div class="carousel__dot-row" data-carousel-dots aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+{{end}}
+
+{{with .NewArrivals}}
+<section class="section section--tight" aria-labelledby="new-heading">
+  <div class="container">
+    <div class="section__head">
+      <div>
+        <p class="eyebrow">Just landed</p>
+        <h2 id="new-heading">New arrivals</h2>
+      </div>
+      <a class="btn btn--ghost" href="/c?sort=newest">See all new products</a>
+    </div>
+    <div class="grid grid--products">
+      {{range .}}<div>{{template "productCard" .}}</div>{{end}}
+    </div>
+  </div>
+</section>
+{{end}}
+
+<section class="section section--tight">
+  <div class="container">
+    <div class="promo" data-reveal>
+      <p class="eyebrow">Limited release</p>
+      <h2>Free carbon-neutral delivery on orders over {{.Price .FreeShipping}}</h2>
+      <p class="lede">Every parcel travels by rail where we can, is packed without plastic, and carries a two year warranty as standard.</p>
+      <div class="row row--wrap">
+        <a class="btn btn--primary" href="/c?in_stock=1">Shop in-stock products</a>
+        <a class="btn btn--ghost" href="/c?sort=rating">Best rated first</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{with .BestRated}}
+<section class="section section--tight" aria-labelledby="rated-heading">
+  <div class="container">
+    <div class="section__head">
+      <div>
+        <p class="eyebrow">Owner reviews</p>
+        <h2 id="rated-heading">Best rated</h2>
+      </div>
+      <a class="btn btn--ghost" href="/c?sort=rating">See the ranking</a>
+    </div>
+    <div class="grid grid--products">
+      {{range .}}<div>{{template "productCard" .}}</div>{{end}}
+    </div>
+  </div>
+</section>
+{{end}}
+
+<section class="section" aria-labelledby="editorial-heading">
+  <div class="container">
+    <div class="section__head">
+      <div>
+        <p class="eyebrow">Journal</p>
+        <h2 id="editorial-heading">Why NEXUS is built this way</h2>
+      </div>
+    </div>
+    <div class="grid grid--editorial">
+      {{range .Editorial}}
+      <article class="editorial" data-reveal>
+        <img src="{{.Image}}" alt="" width="120" height="120" loading="lazy" decoding="async">
+        <div>
+          <p class="eyebrow">{{.Kicker}}</p>
+          <h3>{{.Title}}</h3>
+          <p>{{.Body}}</p>
+          <a class="editorial__link" href="{{.Href}}">Explore →</a>
+        </div>
+      </article>
+      {{end}}
+    </div>
+  </div>
+</section>
+{{end}}

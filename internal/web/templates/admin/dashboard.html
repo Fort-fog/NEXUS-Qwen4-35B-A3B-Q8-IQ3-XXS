@@ -1,0 +1,220 @@
+{{define "page"}}
+<div class="period" role="group" aria-label="Reporting period">
+  {{range .Windows}}
+  <a class="period__item{{if .Active}} is-active{{end}}" href="{{.Href}}">{{.Label}}</a>
+  {{end}}
+</div>
+
+<section class="kpis" aria-label="Headline numbers">
+  {{range .KPIs}}
+  <article class="kpi kpi--{{.Tone}}">
+    <p class="kpi__label">{{.Label}}</p>
+    <p class="kpi__value">{{.Value}}</p>
+    <p class="kpi__hint">{{.Hint}}</p>
+    {{if .Href}}<a class="kpi__link" href="{{.Href}}">Open</a>{{end}}
+  </article>
+  {{end}}
+</section>
+
+<section class="chart-grid">
+  <figure class="card chart card--wide" data-chart data-chart-kind="area"
+          data-chart-title="Revenue" data-chart-format="money"
+          data-chart-series='{{json .Series}}'>
+    <figcaption class="card__head">
+      <div>
+        <h2 class="card__title">Revenue</h2>
+        <p class="card__hint">{{windowLabel .Window}} &middot; {{.SeriesTotal}}</p>
+      </div>
+      <div class="range-switch" role="group" aria-label="Chart range">
+        <button type="button" class="range-switch__item" data-chart-range="7d">7d</button>
+        <button type="button" class="range-switch__item is-active" data-chart-range="30d">30d</button>
+        <button type="button" class="range-switch__item" data-chart-range="120d">120d</button>
+      </div>
+    </figcaption>
+    <div class="chart__canvas" data-chart-canvas>
+      {{template "admin/skeleton" .Series}}
+    </div>
+    <details class="chart__data">
+      <summary>View accessible data table</summary>
+      <table class="data-table data-table--compact">
+        <caption class="sr-only">Daily revenue and orders</caption>
+        <thead><tr><th scope="col">Day</th><th scope="col">Revenue</th><th scope="col">Orders</th></tr></thead>
+        <tbody>
+          {{range .Series}}
+          <tr><td>{{.Label}}</td><td>{{.RevenueF}}</td><td>{{.Orders}}</td></tr>
+          {{else}}
+          <tr><td colspan="3">No sales recorded in this period.</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </details>
+  </figure>
+
+  <figure class="card chart" data-chart data-chart-kind="donut"
+          data-chart-title="Order status"
+          data-chart-slices='{{json .StatusRows}}'>
+    <figcaption class="card__head">
+      <div>
+        <h2 class="card__title">Order status</h2>
+        <p class="card__hint">Distribution of orders in the period</p>
+      </div>
+    </figcaption>
+    <div class="chart__canvas" data-chart-canvas>
+      {{template "admin/skeleton" .StatusRows}}
+    </div>
+    <details class="chart__data">
+      <summary>View accessible data table</summary>
+      {{template "admin/statustable" .StatusRows}}
+    </details>
+  </figure>
+
+  <figure class="card chart" data-chart data-chart-kind="bars"
+          data-chart-title="Top products" data-chart-format="money"
+          data-chart-rows='{{json .TopProducts}}'>
+    <figcaption class="card__head">
+      <div>
+        <h2 class="card__title">Top products</h2>
+        <p class="card__hint">Best sellers by revenue</p>
+      </div>
+    </figcaption>
+    <div class="chart__canvas" data-chart-canvas>
+      {{template "admin/skeleton" .TopProducts}}
+    </div>
+    <details class="chart__data">
+      <summary>View accessible data table</summary>
+      <table class="data-table data-table--compact">
+        <caption class="sr-only">Top products by revenue</caption>
+        <thead><tr><th scope="col">Product</th><th scope="col">Units</th><th scope="col">Revenue</th></tr></thead>
+        <tbody>
+          {{range .TopProducts}}
+          <tr><td>{{.Label}}</td><td>{{.Count}}</td><td>{{.Text}}</td></tr>
+          {{else}}
+          <tr><td colspan="3">No sales in this period yet.</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </details>
+  </figure>
+
+  <figure class="card chart" data-chart data-chart-kind="bars"
+          data-chart-title="Category share" data-chart-format="money"
+          data-chart-rows='{{json .Categories}}'>
+    <figcaption class="card__head">
+      <div>
+        <h2 class="card__title">Category share</h2>
+        <p class="card__hint">Revenue by category</p>
+      </div>
+    </figcaption>
+    <div class="chart__canvas" data-chart-canvas>
+      {{template "admin/skeleton" .Categories}}
+    </div>
+    <details class="chart__data">
+      <summary>View accessible data table</summary>
+      <table class="data-table data-table--compact">
+        <caption class="sr-only">Revenue by category</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col">Orders</th><th scope="col">Revenue</th></tr></thead>
+        <tbody>
+          {{range .Categories}}
+          <tr><td>{{.Label}}</td><td>{{.Count}}</td><td>{{.Text}}</td></tr>
+          {{else}}
+          <tr><td colspan="3">No category revenue in this period.</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </details>
+  </figure>
+</section>
+
+<section class="split">
+  <div class="card">
+    <div class="card__head">
+      <div><h2 class="card__title">Needs attention</h2><p class="card__hint">Stock at or below its threshold</p></div>
+      <a class="btn btn--ghost btn--sm" href="/admin/inventory">Inventory</a>
+    </div>
+    {{if .LowStock}}
+    <table class="data-table">
+      <caption class="sr-only">Low stock products</caption>
+      <thead><tr><th scope="col">Product</th><th scope="col">Stock</th><th scope="col">Threshold</th></tr></thead>
+      <tbody>
+        {{range .LowStock}}
+        <tr>
+          <td><a href="/admin/products?q={{.SKU}}">{{.Name}}</a><br><span class="muted">{{.SKU}}</span></td>
+          <td><span class="badge {{if le .Stock 0}}badge--danger{{else}}badge--warning{{end}}">{{.Stock}}</span></td>
+          <td>{{.Threshold}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    {{template "admin/empty" (dict "Title" "Inventory is healthy" "Message" "No product is at or below its low-stock threshold." "Action" "Open inventory" "Href" "/admin/inventory")}}
+    {{end}}
+  </div>
+
+  <div class="card">
+    <div class="card__head">
+      <div><h2 class="card__title">Recent orders</h2><p class="card__hint">The newest six orders</p></div>
+      <a class="btn btn--ghost btn--sm" href="/admin/orders">All orders</a>
+    </div>
+    {{if .RecentOrders}}
+    <table class="data-table">
+      <caption class="sr-only">Recent orders</caption>
+      <thead><tr><th scope="col">Order</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead>
+      <tbody>
+        {{range .RecentOrders}}
+        <tr>
+          <td><a href="/admin/orders/{{.ID}}">{{.Number}}</a><br><span class="muted">{{.Email}}</span></td>
+          <td><span class="{{statusClass .Status}}">{{titleize .Status}}</span></td>
+          <td>{{moneyIn .TotalCents .Currency}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    {{template "admin/empty" (dict "Title" "No orders yet" "Message" "Orders placed on the storefront appear here instantly." "Action" "Open the storefront" "Href" "/")}}
+    {{end}}
+  </div>
+</section>
+
+<section class="split">
+  <div class="card">
+    <div class="card__head"><div><h2 class="card__title">Catalogue</h2><p class="card__hint">What the storefront is selling today</p></div></div>
+    <dl class="stats-dl">
+      <dt>Published products</dt><dd>{{.Catalog.Published}}</dd>
+      <dt>Drafts</dt><dd>{{.Catalog.Unpublished}}</dd>
+      <dt>Featured</dt><dd>{{.Catalog.Featured}}</dd>
+      <dt>Categories</dt><dd>{{.Catalog.Categories}}</dd>
+      <dt>Archived</dt><dd>{{.Catalog.Deleted}}</dd>
+      <dt>Stock value</dt><dd>{{moneyIn .Catalog.StockValueCents "USD"}}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <div class="card__head"><div><h2 class="card__title">Customers</h2><p class="card__hint">Shopper base and activity</p></div>
+      <a class="btn btn--ghost btn--sm" href="/admin/customers">Open</a></div>
+    <dl class="stats-dl">
+      <dt>Total customers</dt><dd>{{.Customers.Total}}</dd>
+      <dt>New today</dt><dd>{{.Customers.NewToday}}</dd>
+      <dt>New in 30 days</dt><dd>{{.Customers.New30d}}</dd>
+      <dt>With at least one order</dt><dd>{{.Customers.WithOrders}}</dd>
+      <dt>Locked accounts</dt><dd>{{.Customers.Locked}}</dd>
+      <dt>Conversion</dt><dd>{{.Conversion}}</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card__head"><div><h2 class="card__title">Audit trail</h2><p class="card__hint">Most recent administrative actions</p></div></div>
+  {{if .Activity}}
+  <table class="data-table">
+    <caption class="sr-only">Recent audit entries</caption>
+    <thead><tr><th scope="col">Action</th><th scope="col">Entity</th><th scope="col">Actor</th><th scope="col">When</th></tr></thead>
+    <tbody>
+      {{range .Activity}}
+      <tr><td><code>{{.Action}}</code></td><td>{{.Entity}} {{.EntityID}}</td><td>{{.Actor}}</td><td>{{adminTime .CreatedAt}}</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="muted">No administrative activity recorded yet.</p>
+  {{end}}
+</section>
+{{end}}

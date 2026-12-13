@@ -1,0 +1,155 @@
+{{define "content"}}
+<div class="container">
+  <nav class="breadcrumb" aria-label="Breadcrumb" style="margin-top:var(--s-4)">
+    <a href="/">Home</a><span class="breadcrumb__sep" aria-hidden="true">/</span>
+    <a href="/cart">Basket</a><span class="breadcrumb__sep" aria-hidden="true">/</span>
+    <span aria-current="page">Checkout</span>
+  </nav>
+  <h1 style="margin-top:var(--s-3)">Checkout</h1>
+  <p class="muted" style="margin-top:var(--s-2)">Four short steps. No account needed; payment is simulated.</p>
+
+  {{with index .Errors "_form"}}<p class="alert alert--error" style="margin-top:var(--s-4)" data-form-error>{{.}}</p>{{end}}
+
+  <div class="checkout">
+    <form method="post" action="/checkout" data-checkout novalidate>
+      {{if .Cart.CSRFToken}}<input type="hidden" name="csrf_token" value="{{.Cart.CSRFToken}}">{{end}}
+
+      <div class="steps" aria-label="Checkout steps">
+        <span class="step is-active" data-step-indicator="1"><span class="step__n">1</span>Contact</span>
+        <span class="step" data-step-indicator="2"><span class="step__n">2</span>Shipping</span>
+        <span class="step" data-step-indicator="3"><span class="step__n">3</span>Delivery</span>
+        <span class="step" data-step-indicator="4"><span class="step__n">4</span>Review</span>
+      </div>
+
+      <section class="checkout__section" data-checkout-step="1">
+        <h2>Contact</h2>
+        <div class="form-grid">
+          <label class="field span-2">
+            <span class="field__label">Email address</span>
+            <input class="input{{if index $.Errors "email"}} input--invalid{{end}}" type="email" name="email" id="email"
+                   value="{{.Email}}" required autocomplete="email" data-rule="email" data-label="Email">
+            <span class="field__error" data-error-for="email">{{index .Errors "email"}}</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="checkout__section" data-checkout-step="2">
+        <h2>Shipping address</h2>
+        <div class="form-grid">
+          <label class="field span-2">
+            <span class="field__label">Full name</span>
+            <input class="input" type="text" name="name" id="name" value="{{.Shipping.Name}}"
+                   required minlength="2" autocomplete="name" data-rule="minlen:2" data-label="Name">
+            <span class="field__error" data-error-for="name">{{index .Errors "shipping.name"}}</span>
+          </label>
+          <label class="field span-2">
+            <span class="field__label">Address line 1</span>
+            <input class="input" type="text" name="line1" id="line1" value="{{.Shipping.Line1}}"
+                   required minlength="4" autocomplete="address-line1" data-rule="minlen:4" data-label="Address line 1">
+            <span class="field__error" data-error-for="line1">{{index .Errors "shipping.line1"}}</span>
+          </label>
+          <label class="field span-2">
+            <span class="field__label">Address line 2 (optional)</span>
+            <input class="input" type="text" name="line2" id="line2" value="{{.Shipping.Line2}}" autocomplete="address-line2">
+            <span class="field__error" data-error-for="line2"></span>
+          </label>
+          <label class="field">
+            <span class="field__label">City</span>
+            <input class="input" type="text" name="city" id="city" value="{{.Shipping.City}}"
+                   required autocomplete="address-level2" data-rule="required" data-label="City">
+            <span class="field__error" data-error-for="city">{{index .Errors "shipping.city"}}</span>
+          </label>
+          <label class="field">
+            <span class="field__label">Region / state</span>
+            <input class="input" type="text" name="region" id="region" value="{{.Shipping.Region}}"
+                   required autocomplete="address-level1" data-rule="required" data-label="Region">
+            <span class="field__error" data-error-for="region">{{index .Errors "shipping.region"}}</span>
+          </label>
+          <label class="field">
+            <span class="field__label">Postcode</span>
+            <input class="input" type="text" name="postal_code" id="postal_code" value="{{.Shipping.PostalCode}}"
+                   required minlength="3" autocomplete="postal-code" data-rule="minlen:3" data-label="Postcode">
+            <span class="field__error" data-error-for="postal_code">{{index .Errors "shipping.postal_code"}}</span>
+          </label>
+          <label class="field">
+            <span class="field__label">Country (2-letter code)</span>
+            <input class="input" type="text" name="country" id="country" value="{{.Shipping.Country}}"
+                   required pattern="[A-Za-z]{2}" maxlength="2" autocomplete="country"
+                   data-rule="country" data-label="Country">
+            <span class="field__error" data-error-for="country">{{index .Errors "shipping.country"}}</span>
+          </label>
+          <label class="field span-2">
+            <span class="field__label">Phone (optional)</span>
+            <input class="input" type="tel" name="phone" id="phone" value="{{.Shipping.Phone}}"
+                   autocomplete="tel" data-rule="phone" data-label="Phone">
+            <span class="field__error" data-error-for="phone">{{index .Errors "shipping.phone"}}</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="checkout__section" data-checkout-step="3">
+        <h2>Delivery</h2>
+        <div style="display:grid;gap:var(--s-2)">
+          {{range .Delivery}}
+          <label class="delivery-option">
+            <input type="radio" name="delivery_method" value="{{.Method}}"{{if eq .Method $.DeliveryMethod}} checked{{end}}
+                   data-rule="required" data-label="Delivery">
+            <span><b>{{.Label}}</b><small>{{.Note}}</small></span>
+            <span class="delivery-option__price">{{if .Free}}Free{{else}}{{$.Price .Cents}}{{end}}</span>
+          </label>
+          {{end}}
+        </div>
+        <label class="field" style="margin-top:var(--s-4)">
+          <span class="field__label">Delivery notes (optional)</span>
+          <textarea class="textarea" name="notes" rows="3" placeholder="Door code, preferred window…">{{.Notes}}</textarea>
+        </label>
+      </section>
+
+      <section class="checkout__section" data-checkout-step="4">
+        <h2>Review and confirm</h2>
+        <div class="grid grid--categories" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+          <dl class="review-block" data-review="contact">
+            <div><dt>Email</dt><dd data-summary="email">{{if .Email}}{{.Email}}{{else}}—{{end}}</dd></div>
+            <div><dt>Name</dt><dd data-summary="name">{{if .Shipping.Name}}{{.Shipping.Name}}{{else}}—{{end}}</dd></div>
+          </dl>
+          <dl class="review-block" data-review="shipping">
+            <div><dt>Address</dt>
+              <dd><span data-summary="line1">{{if .Shipping.Line1}}{{.Shipping.Line1}}{{else}}—{{end}}</span><br>
+                <span class="muted"><span data-summary="city">{{.Shipping.City}}</span>,
+                <span data-summary="region">{{.Shipping.Region}}</span>
+                <span data-summary="postal_code">{{.Shipping.PostalCode}}</span>
+                <span data-summary="country">{{.Shipping.Country}}</span></span></dd>
+            </div>
+          </dl>
+        </div>
+        <div class="payment-note" style="margin-top:var(--s-4)">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>
+          <span><b>{{.Payment.Label}}</b><br>{{.Payment.Note}}</span>
+        </div>
+        <div class="row row--wrap" style="margin-top:var(--s-5);justify-content:space-between">
+          <button class="btn btn--ghost" type="button" data-checkout-prev>Back</button>
+          <button class="btn btn--primary btn--lg" type="submit" data-checkout-submit>Place order</button>
+        </div>
+      </section>
+    </form>
+
+    <aside class="summary" aria-label="Order summary">
+      <h2 style="font-size:var(--fs-lg)">Your order</h2>
+      {{range .Lines}}
+      <div class="summary__row">
+        <span>{{.Quantity}} × {{truncate .Name 26}}</span>
+        <span>{{$.Price .LineTotal}}</span>
+      </div>
+      {{end}}
+      <div class="summary__row"><span>Subtotal</span><span>{{.Price .Totals.SubtotalCents}}</span></div>
+      {{if .Totals.DiscountCents}}
+      <div class="summary__row summary__row--save"><span>Promotion {{with .Coupon}}({{.Code}}){{end}}</span><span>−{{.Price .Totals.DiscountCents}}</span></div>
+      {{end}}
+      <div class="summary__row summary__row--muted"><span>Delivery</span><span>{{if .Totals.FreeShipping}}Free{{else}}{{.Price .Totals.ShippingCents}}{{end}}</span></div>
+      <div class="summary__row summary__row--muted"><span>Tax ({{.Totals.TaxRate}})</span><span>{{.Price .Totals.TaxCents}}</span></div>
+      <div class="summary__row summary__row--total"><span>Total</span><span>{{.Price .Totals.TotalCents}}</span></div>
+      <a class="btn btn--ghost btn--sm" href="/cart">Edit basket</a>
+    </aside>
+  </div>
+</div>
+{{end}}

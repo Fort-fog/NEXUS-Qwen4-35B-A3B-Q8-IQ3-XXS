@@ -1,0 +1,75 @@
+{{define "page"}}
+{{if not .Editable}}
+<div class="flash flash--error" role="alert">Only a superadmin can change website settings.</div>
+{{end}}
+
+<div class="split">
+  <form class="form form--sections split__wide" method="post" action="/admin/settings"
+        {{if not .Editable}}aria-disabled="true"{{end}}>
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    {{range .Groups}}
+    <section class="card" id="{{.Key}}">
+      <h2 class="card__title">{{.Title}}</h2>
+      <p class="card__hint">{{.Hint}}</p>
+      <div class="field-row">
+        {{range .Fields}}
+        <div class="field{{if .Rowwide}} field--wide{{end}}">
+          {{if eq .Type "bool"}}
+            <label class="switch">
+              <input type="checkbox" name="{{.Key}}" value="1"{{if eq .Value "1"}} checked{{end}}
+                     {{if not $.Editable}}disabled{{end}}>
+              <span class="switch__track" aria-hidden="true"></span>
+              <span class="switch__label">{{.Label}}</span>
+            </label>
+          {{else if eq .Type "textarea"}}
+            <label for="set-{{.Key}}">{{.Label}}</label>
+            <textarea class="input" id="set-{{.Key}}" name="{{.Key}}" rows="3"{{if not $.Editable}} disabled{{end}}>{{.Value}}</textarea>
+          {{else if eq .Type "number"}}
+            <label for="set-{{.Key}}">{{.Label}}</label>
+            <input class="input" id="set-{{.Key}}" name="{{.Key}}" type="number" step="any"
+                   value="{{.Value}}"{{if not $.Editable}} disabled{{end}}>
+          {{else if eq .Type "json"}}
+            <label for="set-{{.Key}}">{{.Label}}</label>
+            <textarea class="input input--mono" id="set-{{.Key}}" name="{{.Key}}" rows="4"
+                      data-json-input{{if not $.Editable}} disabled{{end}}>{{.Value}}</textarea>
+          {{else}}
+            <label for="set-{{.Key}}">{{.Label}}</label>
+            <input class="input" id="set-{{.Key}}" name="{{.Key}}" value="{{.Value}}"
+                   {{if eq .Key "commerce.currency"}}maxlength="3" pattern="[A-Za-z]{3}"{{end}}
+                   {{if not $.Editable}}disabled{{end}}>
+          {{end}}
+          {{if .Hint}}<p class="field__hint">{{.Hint}}</p>{{end}}
+        </div>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+
+    {{if .Editable}}
+    <div class="form__sticky-actions">
+      <button class="btn btn--primary" type="submit">Save settings</button>
+      <a class="btn btn--ghost" href="/admin/settings">Discard changes</a>
+    </div>
+    {{end}}
+  </form>
+
+  <div class="stack split__narrow">
+    <div class="card">
+      <h2 class="card__title">Groups</h2>
+      <ul class="link-list">
+        {{range .Groups}}<li><a href="#{{.Key}}">{{.Title}}</a></li>{{end}}
+      </ul>
+    </div>
+    <div class="card">
+      <h2 class="card__title">Recent settings activity</h2>
+      {{if .Audit}}
+      <ul class="notes">
+        {{range .Audit}}<li><code>{{.Action}}</code> &middot; {{.Actor}} &middot; {{adminTime .CreatedAt}}</li>{{end}}
+      </ul>
+      {{else}}
+      <p class="muted">No settings changes recorded yet.</p>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}

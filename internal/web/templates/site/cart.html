@@ -1,0 +1,130 @@
+{{define "content"}}
+<div class="container">
+  <nav class="breadcrumb" aria-label="Breadcrumb" style="margin-top:var(--s-4)">
+    <a href="/">Home</a><span class="breadcrumb__sep" aria-hidden="true">/</span>
+    <a href="/c">Catalog</a><span class="breadcrumb__sep" aria-hidden="true">/</span>
+    <span aria-current="page">Basket</span>
+  </nav>
+  <h1 style="margin-top:var(--s-3)">Your basket</h1>
+
+  {{if .Notice}}<p class="alert alert--success" style="margin-top:var(--s-4)" data-notice>{{.Notice}}</p>{{end}}
+  {{if .CouponError}}
+  <p class="alert alert--error" style="margin-top:var(--s-4)">
+    {{if eq .CouponError "coupon_minimum"}}That promotion needs a larger basket before it applies.{{else}}{{cartErrorMessage .CouponError}}{{end}}
+  </p>
+  {{end}}
+
+  {{if .Empty}}
+    <div class="empty" style="margin-top:var(--s-5)">
+      <svg class="empty__art" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+        <path d="M14 20h36l-4 26H18z"/><path d="M24 20a8 8 0 0 1 16 0"/>
+      </svg>
+      <h2 class="empty__title">Your basket is empty</h2>
+      <p class="empty__text">Nothing here yet. The best-rated pieces are a good place to start.</p>
+      <a class="btn btn--primary" href="/c?sort=rating">Shop best rated</a>
+    </div>
+  {{else}}
+  <div class="cart__layout">
+    <div>
+      <div data-cart-lines>
+        {{range .Lines}}
+        <article class="cart-line" data-cart-line data-line-id="{{.ID}}">
+          <a class="cart-line__media" href="/p/{{.Slug}}">
+            <img src="{{imageSrc "product" .Slug}}" alt="{{.Name}}" width="96" height="96" loading="lazy" decoding="async">
+          </a>
+          <div>
+            <p class="cart-line__name"><a href="/p/{{.Slug}}">{{.Name}}</a></p>
+            <p class="cart-line__meta">{{.Brand}} · SKU {{.SKU}} · {{$.Price .UnitPrice}} each</p>
+            {{if .PriceChanged}}<p class="badge badge--warning" style="margin-top:var(--s-2)">Price updated since you added this</p>{{end}}
+            {{if not .Available}}<p class="badge badge--danger" style="margin-top:var(--s-2)">No longer available</p>{{end}}
+            <div class="cart-line__actions" style="margin-top:var(--s-3)">
+              <form method="post" action="/cart/update" data-line-form class="row">
+                <input type="hidden" name="line_id" value="{{.ID}}">
+                {{if $.Cart.CSRFToken}}<input type="hidden" name="csrf_token" value="{{$.Cart.CSRFToken}}">{{end}}
+                <div class="stepper stepper--sm" data-stepper>
+                  <button class="stepper__btn" type="button" data-step="-1" aria-label="Decrease quantity">−</button>
+                  <label class="sr-only" for="qty-{{.ID}}">Quantity for {{.Name}}</label>
+                  <input id="qty-{{.ID}}" class="stepper__input" type="number" name="quantity"
+                         value="{{.Quantity}}" min="{{if gt .MaxQuantity 1}}0{{else}}1{{end}}"
+                         max="{{.MaxQuantity}}" inputmode="numeric" data-step-input
+                         data-auto-submit>
+                  <button class="stepper__btn" type="button" data-step="1" aria-label="Increase quantity">+</button>
+                </div>
+                <button class="btn btn--sm btn--ghost" type="submit">Update</button>
+              </form>
+              <form method="post" action="/cart/remove" data-line-form>
+                <input type="hidden" name="line_id" value="{{.ID}}">
+                {{if $.Cart.CSRFToken}}<input type="hidden" name="csrf_token" value="{{$.Cart.CSRFToken}}">{{end}}
+                <button class="btn btn--sm btn--ghost" type="submit">Remove</button>
+              </form>
+            </div>
+          </div>
+          <p class="cart-line__total">{{$.Price .LineTotal}}</p>
+        </article>
+        {{end}}
+      </div>
+
+      <div class="row row--wrap" style="margin-top:var(--s-5);justify-content:space-between">
+        <a class="btn btn--ghost" href="/c">Continue shopping</a>
+        <form method="post" action="/cart/coupon">
+          {{if .Cart.CSRFToken}}<input type="hidden" name="csrf_token" value="{{.Cart.CSRFToken}}">{{end}}
+          <button class="btn btn--ghost" type="submit" name="code" value="">Clear the basket</button>
+        </form>
+      </div>
+
+      <section class="section section--tight" aria-labelledby="crossell">
+        <div class="section__head"><div><h2 id="crossell">You might also like</h2></div></div>
+        <div class="grid grid--products">
+          {{range .CrossSell}}<div>{{template "productCard" .}}</div>{{end}}
+        </div>
+      </section>
+    </div>
+
+    <aside class="summary" aria-label="Order summary">
+      <h2 style="font-size:var(--fs-lg)">Summary</h2>
+      {{if .Totals.FreeShipping}}
+      <p class="free-ship">Free standard delivery unlocked.</p>
+      {{else if .FreeShippingGap}}
+      <div class="free-ship">
+        <span>Add {{.Price .FreeShippingGap}} for free standard delivery.</span>
+        <span class="free-ship__bar"><span class="free-ship__fill" style="width:{{freeShipPercent .Totals.SubtotalCents .FreeShippingAt}}%"></span></span>
+      </div>
+      {{end}}
+      <div class="summary__row"><span>Subtotal ({{.Totals.ItemCount}} items)</span><span>{{.Price .Totals.SubtotalCents}}</span></div>
+      {{if .Totals.DiscountCents}}
+      <div class="summary__row summary__row--save"><span>Promotion {{with .Coupon}}({{.Code}}){{end}}</span><span>−{{.Price .Totals.DiscountCents}}</span></div>
+      {{end}}
+      <div class="summary__row summary__row--muted"><span>Delivery ({{.Totals.DeliveryMethod}})</span><span>{{if .Totals.FreeShipping}}Free{{else}}{{.Price .Totals.ShippingCents}}{{end}}</span></div>
+      <div class="summary__row summary__row--muted"><span>Tax ({{.Totals.TaxRate}})</span><span>{{.Price .Totals.TaxCents}}</span></div>
+      <div class="summary__row summary__row--total"><span>Total</span><span>{{.Price .Totals.TotalCents}}</span></div>
+
+      <form method="post" action="/cart/delivery">
+        {{if .Cart.CSRFToken}}<input type="hidden" name="csrf_token" value="{{.Cart.CSRFToken}}">{{end}}
+        <div class="filters__group">
+          <span class="filters__title">Delivery</span>
+          {{range .Delivery}}
+          <label class="delivery-option">
+            <input type="radio" name="delivery_method" value="{{.Method}}"{{if eq .Method $.Totals.DeliveryMethod}} checked{{end}} data-auto-submit>
+            <span><b>{{.Label}}</b><small>{{.Note}}</small></span>
+            <span class="delivery-option__price">{{if .Free}}Free{{else}}{{$.Price .Cents}}{{end}}</span>
+          </label>
+          {{end}}
+        </div>
+      </form>
+
+      <form method="post" action="/cart/coupon" class="coupon">
+        {{if .Cart.CSRFToken}}<input type="hidden" name="csrf_token" value="{{.Cart.CSRFToken}}">{{end}}
+        <label class="sr-only" for="coupon">Promotion code</label>
+        <input id="coupon" class="input" type="text" name="code" placeholder="Promotion code"
+               value="{{with .Coupon}}{{.Code}}{{end}}">
+        <button class="btn btn--secondary" type="submit">{{if .Coupon}}Replace{{else}}Apply{{end}}</button>
+      </form>
+      {{with .Coupon}}<p class="field__hint">{{.Description}}</p>{{end}}
+
+      <a class="btn btn--primary btn--lg btn--block" href="/checkout" data-go-checkout>Checkout</a>
+      <p class="field__hint">Payments are simulated in this demonstration store.</p>
+    </aside>
+  </div>
+  {{end}}
+</div>
+{{end}}

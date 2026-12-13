@@ -1,0 +1,61 @@
+{{define "page"}}
+<form class="form" method="post" action="{{.Action}}" style="max-width:820px">
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  {{if .ID}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
+  <div class="card">
+    <h2 class="card__title">Customer details</h2>
+    <div class="field-row">
+      <div class="field">
+        <label for="name">Full name</label>
+        <input class="input" id="name" name="name" required value="{{index .Values "name"}}">
+        {{with index .Errors "name"}}<p class="field__error">{{.}}</p>{{end}}
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input class="input" id="email" name="email" type="email" required value="{{index .Values "email"}}">
+        {{with index .Errors "email"}}<p class="field__error">{{.}}</p>{{end}}
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="phone">Phone</label>
+        <input class="input" id="phone" name="phone" value="{{index .Values "phone"}}">
+      </div>
+      <div class="field">
+        <label for="password">Password <span class="muted">(leave empty to keep)</span></label>
+        <input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8">
+        <p class="field__hint">Used for storefront sign-in. Minimum eight characters.</p>
+        {{with index .Errors "password"}}<p class="field__error">{{.}}</p>{{end}}
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="shipping_line1">Shipping address</label>
+        <input class="input" id="shipping_line1" name="shipping_line1" value="{{index .Values "shipping_line1"}}">
+      </div>
+      <div class="field">
+        <label for="shipping_city">City</label>
+        <input class="input" id="shipping_city" name="shipping_city" value="{{index .Values "shipping_city"}}">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="shipping_region">Region</label>
+        <input class="input" id="shipping_region" name="shipping_region" value="{{index .Values "shipping_region"}}">
+      </div>
+      <div class="field">
+        <label for="shipping_postal_code">Postal code</label>
+        <input class="input" id="shipping_postal_code" name="shipping_postal_code" value="{{index .Values "shipping_postal_code"}}">
+      </div>
+      <div class="field">
+        <label for="shipping_country">Country</label>
+        <input class="input" id="shipping_country" name="shipping_country" value="{{index .Values "shipping_country"}}">
+      </div>
+    </div>
+    <div class="form__actions">
+      <button class="btn btn--primary" type="submit">{{if .ID}}Save customer{{else}}Create customer{{end}}</button>
+      <a class="btn btn--ghost" href="/admin/customers">Cancel</a>
+    </div>
+  </div>
+</form>
+{{end}}

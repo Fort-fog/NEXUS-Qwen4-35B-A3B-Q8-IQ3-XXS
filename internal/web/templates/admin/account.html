@@ -1,0 +1,56 @@
+{{define "page"}}
+<div class="split">
+  <div class="card split__wide">
+    <h2 class="card__title">Change password</h2>
+    <form class="form form--stack" method="post" action="/admin/account/password">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="field">
+        <label for="current_password">Current password</label>
+        <input class="input" id="current_password" name="current_password" type="password"
+               autocomplete="current-password" required minlength="12">
+      </div>
+      <div class="field">
+        <label for="new_password">New password</label>
+        <input class="input" id="new_password" name="new_password" type="password"
+               autocomplete="new-password" required minlength="12">
+        <p class="field__hint">At least eight characters, mixing letters and at least one digit.</p>
+      </div>
+      <div class="field">
+        <label for="confirm_password">Confirm new password</label>
+        <input class="input" id="confirm_password" name="confirm_password" type="password"
+               autocomplete="new-password" required minlength="12">
+      </div>
+      <button class="btn btn--primary" type="submit">Update password</button>
+    </form>
+  </div>
+
+  <div class="stack split__narrow">
+    <div class="card">
+      <h2 class="card__title">Session</h2>
+      <dl class="stats-dl">
+        <dt>Name</dt><dd>{{.Admin.Name}}</dd>
+        <dt>Email</dt><dd>{{.Admin.Email}}</dd>
+        <dt>Role</dt><dd>{{.Admin.Role}}</dd>
+        <dt>Live sessions</dt><dd>{{.Sessions}}</dd>
+      </dl>
+      {{if .PasswordError}}<div class="flash flash--error" role="alert">{{.PasswordError}}</div>{{end}}
+      {{if .PasswordSet}}<div class="flash flash--success" role="status">Your password was updated.</div>{{end}}
+      <form method="post" action="/admin/logout">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <button class="btn btn--ghost" type="submit">Sign out of this session</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Recent activity</h2>
+      {{if .Activity}}
+      <ul class="notes">
+        {{range .Activity}}<li><code>{{.Action}}</code> {{.Entity}} {{.EntityID}} &middot; {{adminTime .CreatedAt}}</li>{{end}}
+      </ul>
+      {{else}}
+      <p class="muted">No recorded activity yet.</p>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}
